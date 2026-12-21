@@ -1,18 +1,20 @@
 import { DEMO_ACCOUNTS } from '../contract/mock'
 import type { Address } from '../contract/types'
+import { currentLang, t, tp } from '../i18n'
 
 const UNIT = 10_000_000n
 
-/** Montant en stroops → « 1 234,5 » (jusqu'à 2 décimales, jamais d'arrondi trompeur sur les petits montants). */
+/** Montant en unités de base → « 1 234,5 » (fr) ou « 1,234.5 » (en), jusqu'à 2 décimales. */
 export function formatAmount(v: bigint): string {
+  const fr = currentLang() === 'fr'
   const neg = v < 0n
   const abs = neg ? -v : v
   const whole = abs / UNIT
   const frac = abs % UNIT
-  const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')
+  const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, fr ? '\u202f' : ',')
   let fracStr = frac.toString().padStart(7, '0').replace(/0+$/, '')
   if (fracStr.length > 2) fracStr = fracStr.slice(0, 2).replace(/0+$/, '') || ''
-  const out = fracStr ? `${wholeStr},${fracStr}` : wholeStr
+  const out = fracStr ? `${wholeStr}${fr ? ',' : '.'}${fracStr}` : wholeStr
   return (neg ? '−' : '') + out
 }
 
@@ -40,36 +42,33 @@ const MIN = 60
 const H = 3600
 const D = 86400
 
-/** Durée en français : « 7 jours », « 1 jour 12 h », « 45 min ». */
+/** Durée lisible : « 7 jours », « 1 jour 12 h », « 45 min ». */
 export function formatDuration(s: number): string {
-  if (s < MIN) return `${Math.max(0, Math.round(s))} s`
-  if (s < H) return `${Math.round(s / MIN)} min`
+  if (s < MIN) return t('time.s', { n: Math.max(0, Math.round(s)) })
+  if (s < H) return t('time.min', { n: Math.round(s / MIN) })
   if (s < D) {
     const h = Math.floor(s / H)
     const m = Math.round((s % H) / MIN)
-    return m ? `${h} h ${m} min` : `${h} h`
+    return m ? t('time.hmin', { h, m }) : t('time.h', { n: h })
   }
   const totalH = Math.round(s / H)
   const d = Math.floor(totalH / 24)
   const h = totalH % 24
-  const days = `${d} ${d > 1 ? 'jours' : 'jour'}`
-  return h ? `${days} ${h} h` : days
+  const days = tp('time.day', d)
+  return h ? t('time.dayh', { d: days, h }) : days
 }
 
-/** Temps restant avant `target`, ou « dépassé de … ». */
+/** Temps restant avant `target`, ou dépassé de … */
 export function formatRemaining(target: number, now: number): { text: string; late: boolean } {
   const diff = target - now
-  return diff >= 0
-    ? { text: formatDuration(diff), late: false }
-    : { text: formatDuration(-diff), late: true }
-}
-
-export function plural(n: number, one: string, many: string): string {
-  return new Intl.PluralRules('fr').select(n) === 'one' || n === 0 ? one : many
+  return diff >= 0 ? { text: formatDuration(diff), late: false } : { text: formatDuration(-diff), late: true }
 }
 
 export function formatDate(ts: number): string {
-  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
-    new Date(ts * 1000),
-  )
+  return new Intl.DateTimeFormat(currentLang() === 'fr' ? 'fr-FR' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(ts * 1000))
 }

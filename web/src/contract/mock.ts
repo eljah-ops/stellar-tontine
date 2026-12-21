@@ -50,7 +50,7 @@ export const DEMO_ACCOUNTS: { address: Address; alias: string }[] = [
 ].map((alias, i) => ({ alias, address: fakeAddress('G', i + 1) }))
 
 export const MOCK_TOKENS: TokenInfo[] = [
-  { address: fakeAddress('C', 101), symbol: 'DUSD', name: 'Dollar de démonstration', isDemo: true },
+  { address: fakeAddress('C', 101), symbol: 'DUSD', name: 'Demo dollar', isDemo: true },
   { address: fakeAddress('C', 102), symbol: 'USDC', name: 'USDC (Circle, testnet)', isDemo: false },
 ]
 

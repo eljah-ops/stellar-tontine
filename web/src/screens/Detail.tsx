@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Ring } from '../components/Ring'
 import { Avatar, ConfirmButton, ErrorState, Skeletons, Spinner } from '../components/ui'
-import { IconBack, IconCheck, IconClock } from '../components/Icons'
+import { IconBack, IconCheck, IconClock, IconShare } from '../components/Icons'
 import { WalletDialog } from '../components/WalletDialog'
 import { useContract } from '../contract'
 import { type Circle, type Member, type RoundStatus, type TokenInfo } from '../contract/types'
+import { ShareDialog, InviteCard } from '../components/Share'
+import { useI18n } from '../i18n'
 import { toContractError } from '../lib/errors'
-import { STATUS_CLASS, STATUS_LABEL, circleName, guaranteeOf, money, potOf, tokenOf } from '../lib/circle'
-import { displayName, formatDuration, formatRemaining, isDemoAlias, plural, shortAddress } from '../lib/format'
+import { STATUS_CLASS, circleName, statusLabel, guaranteeOf, money, potOf, tokenOf } from '../lib/circle'
+import { displayName, formatDuration, formatRemaining, isDemoAlias, shortAddress } from '../lib/format'
 import { useNow, useQuery } from '../lib/hooks'
 import { useAction } from '../lib/useAction'
 import { useWallet } from '../wallet/WalletContext'
@@ -20,6 +22,7 @@ interface Data {
 }
 
 export function Detail() {
+  const { t } = useI18n()
   const { id: idParam } = useParams()
   const id = Number(idParam)
   const { client } = useContract()
@@ -35,7 +38,7 @@ export function Detail() {
   return (
     <>
       <Link to="/" className="back">
-        <IconBack /> Cercles
+        <IconBack /> {t('common.back')}
       </Link>
       {q.loading && !q.data && (
         <div style={{ display: 'grid', gap: 16, marginTop: 16 }}>
@@ -56,6 +59,8 @@ export function Detail() {
 }
 
 function View({ data }: { data: Data }) {
+  const { t, tp } = useI18n()
+  const [share, setShare] = useState(false)
   const { circle: c, members, round } = data
   const { client } = useContract()
   const { session } = useWallet()
@@ -73,28 +78,33 @@ function View({ data }: { data: Data }) {
     filled = round.paid.map((p) => p.paid)
     const n = round.paid.filter((p) => p.paid).length
     center = `${n}/${seats}`
-    sub = `ont payé · tour ${c.round + 1}`
+    sub = t('detail.ring.paid', { n: c.round + 1 })
   } else if (c.status === 'Open') {
     filled = Array.from({ length: seats }, (_, i) => i < members.length)
     center = `${members.length}/${seats}`
-    sub = plural(members.length, 'membre', 'membres')
+    sub = tp('member', seats).replace(/^\d+\s?/, '')
   } else {
     filled = Array.from({ length: seats }, () => c.status === 'Completed')
     center = c.status === 'Completed' ? '✓' : '—'
-    sub = STATUS_LABEL[c.status].toLowerCase()
+    sub = statusLabel(c.status).toLowerCase()
   }
   const ringLabel = `${center} ${sub}`
 
   return (
     <article>
+      {!session && c.status === 'Open' && <InviteCard circle={c} members={members} token={token} />}
       <header className="detail-head" style={{ marginTop: 8 }}>
         <div className="title-row">
           <h1>{circleName(c)}</h1>
-          <span className={`chip ${STATUS_CLASS[c.status]}`}>{STATUS_LABEL[c.status]}</span>
+          <span className={`chip ${STATUS_CLASS[c.status]}`}>{statusLabel(c.status)}</span>
+          <button className="btn btn-small" onClick={() => setShare(true)}>
+            <IconShare width={18} height={18} />
+            {t('share.button')}
+          </button>
         </div>
         <p className="muted">
-          Créé par <b>{displayName(c.creator)}</b> · {token.name}
-          {token.isDemo && ' · jeton de démonstration'}
+          {t('detail.created_by', { name: displayName(c.creator) })} · {token.name}
+          {token.isDemo && ` · ${t('detail.demo_token')}`}
         </p>
       </header>
 
@@ -103,29 +113,29 @@ function View({ data }: { data: Data }) {
         <div className="legend" aria-hidden="true">
           {c.status === 'Active' ? (
             <>
-              <span><i style={{ background: 'var(--ink)' }} /> a payé</span>
-              <span><i style={{ background: 'var(--paper-3)' }} /> attendu</span>
-              <span><i style={{ background: 'var(--clay)' }} /> reçoit la cagnotte</span>
+              <span><i style={{ background: 'var(--ink)' }} /> {t('detail.legend.paid')}</span>
+              <span><i style={{ background: 'var(--paper-3)' }} /> {t('detail.legend.expected')}</span>
+              <span><i style={{ background: 'var(--clay)' }} /> {t('detail.legend.beneficiary')}</span>
             </>
           ) : (
-            <span><i style={{ background: 'var(--ink)' }} /> place prise</span>
+            <span><i style={{ background: 'var(--ink)' }} /> {t('detail.legend.seat')}</span>
           )}
         </div>
       </div>
 
       <dl className="facts">
-        <Fact label="Cotisation" value={money(c.contribution, token)} />
-        <Fact label="Cagnotte" value={money(potOf(c), token)} />
-        <Fact label={c.guaranteeMult === 0 ? 'Caution' : `Caution (${c.guaranteeMult} ×)`} value={c.guaranteeMult === 0 ? 'Aucune' : money(guaranteeOf(c), token)} />
-        <Fact label="Tour / grâce" value={`${formatDuration(c.period)} / ${c.grace ? formatDuration(c.grace) : '—'}`} />
+        <Fact label={t('detail.fact.contribution')} value={money(c.contribution, token)} />
+        <Fact label={t('detail.fact.pot')} value={money(potOf(c), token)} />
+        <Fact label={c.guaranteeMult === 0 ? t('detail.fact.guarantee') : t('detail.fact.guarantee_n', { n: c.guaranteeMult })} value={c.guaranteeMult === 0 ? t('detail.fact.none') : money(guaranteeOf(c), token)} />
+        <Fact label={t('detail.fact.timing')} value={`${formatDuration(c.period)} / ${c.grace ? formatDuration(c.grace) : '—'}`} />
       </dl>
 
       {c.status === 'Active' && round && <RoundPanel circle={c} round={round} token={token} now={now} me={me} />}
       {c.status === 'Open' && (
         <p className="notice" style={{ marginTop: 16 }}>
           {members.length < seats
-            ? `Il manque ${seats - members.length} ${plural(seats - members.length, 'membre', 'membres')} pour démarrer. Partagez cette page pour inviter les autres.`
-            : 'Le cercle est complet : n\'importe quel membre peut le démarrer. L\'ordre des bénéficiaires sera alors figé.'}
+            ? `${tp('missing', seats - members.length)} ${t('detail.open.missing_tail')}`
+            : t('detail.open.full')}
         </p>
       )}
 
@@ -133,7 +143,7 @@ function View({ data }: { data: Data }) {
 
       <section style={{ marginTop: 32 }} aria-labelledby="members-title">
         <div className="section-head" style={{ marginTop: 0 }}>
-          <h2 id="members-title">Membres</h2>
+          <h2 id="members-title">{t('detail.members')}</h2>
           <span className="muted num">{members.length} / {seats}</span>
         </div>
         <ul className="members">
@@ -143,17 +153,18 @@ function View({ data }: { data: Data }) {
           {Array.from({ length: Math.max(0, seats - members.length) }, (_, i) => (
             <li key={`free-${i}`} className="member" style={{ borderStyle: 'dashed', opacity: 0.75 }}>
               <span className="avatar" style={{ background: 'var(--paper-3)', color: 'var(--ink-3)' }} aria-hidden="true">+</span>
-              <span className="muted">Place libre</span>
+              <span className="muted">{t('detail.free_seat')}</span>
               <span />
             </li>
           ))}
         </ul>
         {order.length > 0 && c.status !== 'Open' && (
           <p className="muted" style={{ fontSize: '0.9rem', marginTop: 12 }}>
-            Le chiffre à droite indique l'ordre de réception de la cagnotte.
+            {t('detail.order_note')}
           </p>
         )}
       </section>
+      {share && <ShareDialog circle={c} token={token} onClose={() => setShare(false)} />}
     </article>
   )
 }
@@ -168,6 +179,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 function RoundPanel({ circle: c, round, token, now, me }: { circle: Circle; round: RoundStatus; token: TokenInfo; now: number; me?: Member }) {
+  const { t } = useI18n()
   const paid = round.paid.filter((p) => p.paid).length
   const total = round.paid.length
   const inGrace = now >= round.deadline && now < round.graceEnd
@@ -176,33 +188,33 @@ function RoundPanel({ circle: c, round, token, now, me }: { circle: Circle; roun
   const iPaid = me ? round.paid.find((p) => p.address === me.address)?.paid : undefined
   return (
     <section className="card round" style={{ marginTop: 16 }} aria-labelledby="round-title">
-      <h2 id="round-title">Tour {c.round + 1} sur {c.maxMembers}</h2>
+      <h2 id="round-title">{t('detail.round', { a: c.round + 1, b: c.maxMembers })}</h2>
       <div className="round-grid">
         <div>
-          <div className="muted" style={{ fontSize: '0.85rem', fontWeight: 600 }}>REÇOIT LA CAGNOTTE</div>
+          <div className="muted" style={{ fontSize: '0.85rem', fontWeight: 600 }}>{t('detail.round.receives')}</div>
           <div className="big">{displayName(round.beneficiary)}</div>
-          <div className="muted num">{money(potOf(c), token)} si tout le monde paie</div>
+          <div className="muted num">{t('detail.round.if_all', { amount: money(potOf(c), token) })}</div>
         </div>
         <div>
           <div className="muted" style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-            {closed ? 'FENÊTRE DE PAIEMENT' : inGrace ? 'FIN DU DÉLAI DE GRÂCE' : 'ÉCHÉANCE'}
+            {closed ? t('detail.round.window') : inGrace ? t('detail.round.grace_end') : t('detail.round.deadline')}
           </div>
           <div className="big" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <IconClock width={24} height={24} />
-            {closed ? 'Fermée' : rem.text}
+            {closed ? t('detail.round.closed') : rem.text}
           </div>
           <div className="muted">
-            {closed ? `depuis ${rem.text}` : inGrace ? 'Échéance passée : paiement encore possible' : 'avant l\'échéance'}
+            {closed ? t('detail.round.since', { t: rem.text }) : inGrace ? t('detail.round.grace_note') : t('detail.round.before')}
           </div>
         </div>
       </div>
-      {c.deficit > 0n && <p className="alert">Manque cumulé non couvert par les cautions : {money(c.deficit, token)}.</p>}
+      {c.deficit > 0n && <p className="alert">{t('detail.deficit', { amount: money(c.deficit, token) })}</p>}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-          <b>{paid} sur {total} ont payé</b>
-          {iPaid !== undefined && <span className={iPaid ? 'chip chip-active' : 'chip chip-clay'}>{iPaid ? 'Vous avez payé' : 'À vous de payer'}</span>}
+          <b>{t('detail.round.paid', { a: paid, b: total })}</b>
+          {iPaid !== undefined && <span className={iPaid ? 'chip chip-active' : 'chip chip-clay'}>{iPaid ? t('detail.round.you_paid') : t('detail.round.you_pay')}</span>}
         </div>
-        <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={paid} aria-label="Cotisations reçues">
+        <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={paid} aria-label={t('detail.round.progress')}>
           <i style={{ transform: `scaleX(${total ? paid / total : 0})`, width: '100%' }} />
         </div>
       </div>
@@ -215,6 +227,7 @@ function Actions({
 }: { circle: Circle; members: Member[]; round: RoundStatus | null; token: TokenInfo; now: number; me?: Member }) {
   const { client } = useContract()
   const { session } = useWallet()
+  const { t } = useI18n()
   const { pending, run } = useAction()
   const [connect, setConnect] = useState(false)
   const balance = useQuery(
@@ -236,16 +249,16 @@ function Actions({
   const need = (amount: bigint) =>
     balance.data !== undefined && balance.data < amount ? (
       <p className="alert" role="alert">
-        Solde insuffisant : il vous faut {money(amount, token)}, vous avez {money(balance.data, token)}.
+        {t('detail.insufficient', { need: money(amount, token), have: money(balance.data, token) })}
       </p>
     ) : null
 
   if (!session) {
     rest.push(
       <div key="connect" className="card" style={{ display: 'grid', gap: 12 }}>
-        <p>Connectez un portefeuille pour rejoindre, cotiser ou retirer.</p>
+        <p>{t('detail.connect_prompt')}</p>
         <button className="btn btn-ink btn-block" onClick={() => setConnect(true)}>
-          Connexion
+          {t('shell.connect')}
         </button>
       </div>,
     )
@@ -253,15 +266,15 @@ function Actions({
     if (claimable > 0n) {
       rest.unshift(
         <div key="claim" className="card claim">
-          <h2>À retirer</h2>
+          <h2>{t('detail.claim.title')}</h2>
           <div className="big">{money(claimable, token)}</div>
           <p className="muted" style={{ color: 'var(--ink-2)' }}>
             {c.status === 'Active' || c.status === 'Completed'
-              ? 'Cagnotte reçue et/ou caution rendue. Le retrait envoie les fonds vers votre portefeuille.'
-              : 'Votre caution vous est rendue.'}
+              ? t('detail.claim.body_pot')
+              : t('detail.claim.body_guarantee')}
           </p>
-          <button className="btn btn-primary btn-block" disabled={busy} onClick={() => run('claim', 'Retrait effectué', () => client.claim(c.id, who!))}>
-            {pending === 'claim' && <Spinner />} Retirer {money(claimable, token)}
+          <button className="btn btn-primary btn-block" disabled={busy} onClick={() => run('claim', t('detail.claim.done'), () => client.claim(c.id, who!))}>
+            {pending === 'claim' && <Spinner />} {t('detail.claim.button', { amount: money(claimable, token) })}
           </button>
         </div>,
       )
@@ -272,28 +285,28 @@ function Actions({
         primary.push(
           <div key="join" style={{ display: 'grid', gap: 8 }}>
             {need(g)}
-            <button className="btn btn-primary btn-block" disabled={busy} onClick={() => run('join', 'Vous avez rejoint le cercle', () => client.join(c.id, who!))}>
-              {pending === 'join' && <Spinner />} Rejoindre{g > 0n ? ` · caution ${money(g, token)}` : ''}
+            <button className="btn btn-primary btn-block" disabled={busy} onClick={() => run('join', t('detail.join.done'), () => client.join(c.id, who!))}>
+              {pending === 'join' && <Spinner />} {t('detail.join')}{g > 0n ? t('detail.join.guarantee', { amount: money(g, token) }) : ''}
             </button>
           </div>,
         )
       }
-      if (!me && full) rest.push(<p key="full" className="notice">Ce cercle est complet.</p>)
+      if (!me && full) rest.push(<p key="full" className="notice">{t('detail.full')}</p>)
       if (me && full) {
         primary.push(
-          <button key="start" className="btn btn-primary btn-block" disabled={busy} onClick={() => run('start', 'Cercle démarré', () => client.start(c.id, who!))}>
-            {pending === 'start' && <Spinner />} Démarrer le cercle
+          <button key="start" className="btn btn-primary btn-block" disabled={busy} onClick={() => run('start', t('detail.start.done'), () => client.start(c.id, who!))}>
+            {pending === 'start' && <Spinner />} {t('detail.start')}
           </button>,
         )
       }
       if (me && who !== c.creator) {
         rest.push(
-          <ConfirmButton key="leave" label="Quitter le cercle" confirmLabel="Confirmer : je quitte" disabled={busy} onConfirm={() => run('leave', 'Vous avez quitté le cercle', () => client.leave(c.id, who!))} />,
+          <ConfirmButton key="leave" label={t('detail.leave')} confirmLabel={t('detail.leave.confirm')} disabled={busy} onConfirm={() => run('leave', t('detail.leave.done'), () => client.leave(c.id, who!))} />,
         )
       }
       if (who === c.creator) {
         rest.push(
-          <ConfirmButton key="cancel" label="Annuler le cercle" confirmLabel="Confirmer l'annulation" disabled={busy} onConfirm={() => run('cancel', 'Cercle annulé', () => client.cancel(c.id, who!))} />,
+          <ConfirmButton key="cancel" label={t('detail.cancel')} confirmLabel={t('detail.cancel.confirm')} disabled={busy} onConfirm={() => run('cancel', t('detail.cancel.done'), () => client.cancel(c.id, who!))} />,
         )
       }
     }
@@ -302,23 +315,23 @@ function Actions({
         primary.push(
           <div key="pay" style={{ display: 'grid', gap: 8 }}>
             {need(c.contribution)}
-            <button className="btn btn-primary btn-block" disabled={busy} onClick={() => run('pay', 'Cotisation versée', () => client.contribute(c.id, who!))}>
-              {pending === 'pay' && <Spinner />} Cotiser {money(c.contribution, token)}
+            <button className="btn btn-primary btn-block" disabled={busy} onClick={() => run('pay', t('detail.pay.done'), () => client.contribute(c.id, who!))}>
+              {pending === 'pay' && <Spinner />} {t('detail.pay', { amount: money(c.contribution, token) })}
             </button>
           </div>,
         )
       }
       if (me && iPaid === false && !windowOpen) {
-        rest.push(<p key="late" className="alert" role="alert">Vous n'avez pas payé et la fenêtre est fermée : un défaut sera enregistré à la clôture du tour.</p>)
+        rest.push(<p key="late" className="alert" role="alert">{t('detail.late')}</p>)
       }
       if (canSettle) {
         primary.push(
           <div key="settle" style={{ display: 'grid', gap: 8 }}>
             <p className="muted" style={{ fontSize: '0.9rem' }}>
-              Tout le monde peut clôturer le tour : les défauts sont constatés et la cagnotte attribuée.
+              {t('detail.settle.note')}
             </p>
-            <button className="btn btn-ink btn-block" disabled={busy} onClick={() => run('settle', 'Tour clôturé', () => client.settleRound(c.id))}>
-              {pending === 'settle' && <Spinner />} Clôturer le tour {c.round + 1}
+            <button className="btn btn-ink btn-block" disabled={busy} onClick={() => run('settle', t('detail.settle.done'), () => client.settleRound(c.id))}>
+              {pending === 'settle' && <Spinner />} {t('detail.settle', { n: c.round + 1 })}
             </button>
           </div>,
         )
@@ -329,14 +342,15 @@ function Actions({
   if (!primary.length && !rest.length) return null
   return (
     <>
-      {rest.length > 0 && <div className="actions" aria-label="Autres actions">{rest}</div>}
-      {primary.length > 0 && <div className="actions dock" aria-label="Action principale">{primary}</div>}
+      {rest.length > 0 && <div className="actions" aria-label={t('detail.actions.other')}>{rest}</div>}
+      {primary.length > 0 && <div className="actions dock" aria-label={t('detail.actions.main')}>{primary}</div>}
       {connect && <WalletDialog simulated={client.mode === 'mock'} onClose={() => setConnect(false)} />}
     </>
   )
 }
 
 function MemberRow({ m, circle: c, round, token, isMe }: { m: Member; circle: Circle; round: RoundStatus | null; token: TokenInfo; isMe: boolean }) {
+  const { t, tp } = useI18n()
   const name = displayName(m.address)
   const paid = round?.paid.find((p) => p.address === m.address)?.paid
   const isBeneficiary = round?.beneficiary === m.address
@@ -346,21 +360,21 @@ function MemberRow({ m, circle: c, round, token, isMe }: { m: Member; circle: Ci
       <div className="who">
         <div className="name">
           {name}
-          {isMe && <span className="muted"> (vous)</span>}
-          {m.address === c.creator && <span className="muted"> · créateur</span>}
+          {isMe && <span className="muted"> {t('detail.you')}</span>}
+          {m.address === c.creator && <span className="muted"> · {t('detail.creator')}</span>}
         </div>
         {isDemoAlias(m.address) && <div className="addr">{shortAddress(m.address)}</div>}
         <div className="badges">
-          {isBeneficiary && <span className="chip chip-clay">Reçoit la cagnotte</span>}
-          {paid === true && <span className="chip chip-active"><IconCheck width={12} height={12} /> A payé</span>}
-          {paid === false && <span className="chip">En attente</span>}
-          <span className={`chip ${m.defaults > 0 ? 'chip-warn' : ''}`} title="Nombre de tours non payés à temps, public et définitif">
-            {m.defaults} {plural(m.defaults, 'défaut', 'défauts')}
+          {isBeneficiary && <span className="chip chip-clay">{t('detail.badge.beneficiary')}</span>}
+          {paid === true && <span className="chip chip-active"><IconCheck width={12} height={12} /> {t('detail.badge.paid')}</span>}
+          {paid === false && <span className="chip">{t('detail.badge.waiting')}</span>}
+          <span className={`chip ${m.defaults > 0 ? 'chip-warn' : ''}`} title={t('detail.badge.defaults_tip')}>
+            {tp('default', m.defaults)}
           </span>
-          {m.guaranteeBalance > 0n && <span className="chip">Caution {money(m.guaranteeBalance, token)}</span>}
+          {m.guaranteeBalance > 0n && <span className="chip">{t('detail.badge.guarantee', { amount: money(m.guaranteeBalance, token) })}</span>}
         </div>
       </div>
-      <div className="pos" aria-label={m.position !== null ? `Reçoit au tour ${m.position + 1}` : undefined}>
+      <div className="pos" aria-label={m.position !== null ? t('detail.badge.position', { n: m.position + 1 }) : undefined}>
         {m.position !== null ? m.position + 1 : ''}
       </div>
     </li>

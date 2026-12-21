@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useContract } from '../contract'
+import { useI18n } from '../i18n'
 import { displayName } from '../lib/format'
 import { useWallet } from '../wallet/WalletContext'
 import { IconWallet, Logo } from './Icons'
@@ -8,11 +9,28 @@ import { WalletDialog } from './WalletDialog'
 import { Onboarding } from './Onboarding'
 import { SimPanel } from './SimPanel'
 
+function useOnline() {
+  const [online, setOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const on = () => setOnline(true)
+    const off = () => setOnline(false)
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
+  }, [])
+  return online
+}
+
 export function Shell() {
   const { client } = useContract()
   const { session } = useWallet()
+  const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
+  const online = useOnline()
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
@@ -20,37 +38,48 @@ export function Shell() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Link to="/" className="brand" aria-label="Cercle — accueil">
+        <Link to="/" className="brand" aria-label={t('app.home')}>
           <Logo />
-          Cercle
+          {t('app.name')}
         </Link>
-        {session ? (
-          <button className="btn btn-small" onClick={() => setOpen(true)} aria-label={`Compte connecté : ${displayName(session.address)}. Changer ou se déconnecter`}>
-            <IconWallet width={18} height={18} />
-            <span style={{ maxWidth: '12ch', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {displayName(session.address)}
-            </span>
+        <div className="top-actions">
+          <button
+            className="btn btn-small btn-lang"
+            onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')}
+            aria-label={t('lang.switch')}
+            title={t('lang.switch')}
+          >
+            <span aria-hidden="true">{lang === 'fr' ? 'FR' : 'EN'}</span>
+            <span className="muted" aria-hidden="true">/{lang === 'fr' ? 'EN' : 'FR'}</span>
           </button>
-        ) : (
-          <button className="btn btn-ink btn-small" onClick={() => setOpen(true)}>
-            <IconWallet width={18} height={18} />
-            Connexion
-          </button>
-        )}
+          {session ? (
+            <button className="btn btn-small" onClick={() => setOpen(true)} aria-label={t('shell.account', { name: displayName(session.address) })}>
+              <IconWallet width={18} height={18} />
+              <span className="acct">{displayName(session.address)}</span>
+            </button>
+          ) : (
+            <button className="btn btn-ink btn-small" onClick={() => setOpen(true)}>
+              <IconWallet width={18} height={18} />
+              {t('shell.connect')}
+            </button>
+          )}
+        </div>
       </header>
-      {simulated && (
+      {!online && (
+        <div className="simbar" role="status">
+          {t('shell.offline')}
+        </div>
+      )}
+      {simulated ? (
         <div className="simbar" role="note">
           <span aria-hidden="true">⚠</span>
           <span>
-            <strong>Mode simulé.</strong> Le contrat n'est pas encore branché : aucune transaction réelle, les
-            données sont en mémoire et disparaissent au rechargement.
+            <strong>{t('shell.sim.title')}</strong> {t('shell.sim.body')}
           </span>
         </div>
-      )}
-      {!simulated && (
+      ) : (
         <div className="testbar" role="note">
-          <strong>Testnet Stellar.</strong> Transactions réelles sur un réseau de test : jetons sans valeur, contrat non audité.
-          Chaque action affiche son hash et un lien vers l'explorateur.
+          <strong>{t('shell.test.title')}</strong> {t('shell.test.body')}
         </div>
       )}
       <main>
@@ -59,19 +88,13 @@ export function Shell() {
       </main>
       {simulated && <SimPanel />}
       <footer className="foot">
-        <p>Projet de hackathon, non audité, réseau de test uniquement. Ne déposez jamais de fonds réels.</p>
         <p>
-          Le contrat réduit le risque de défaut, il ne l'élimine pas : un membre déjà servi peut cesser de
-          cotiser au-delà de sa caution.
+          <Link to="/decouvrir">{t('shell.nav.learn')}</Link>
         </p>
+        <p>{t('shell.foot1')}</p>
+        <p>{t('shell.foot2')}</p>
       </footer>
-      {open && (
-        <WalletDialog
-          simulated={simulated}
-          onClose={() => setOpen(false)}
-          key={session?.address ?? 'out'}
-        />
-      )}
+      {open && <WalletDialog simulated={simulated} onClose={() => setOpen(false)} key={session?.address ?? 'out'} />}
     </div>
   )
 }

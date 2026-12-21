@@ -1,4 +1,5 @@
 import { Asset, BASE_FEE, Operation, TransactionBuilder, rpc } from 'tontine-client'
+import { t } from '../i18n'
 import { CONFIG } from '../config'
 import { ContractError } from '../contract/types'
 import { toContractError } from './errors'
@@ -32,7 +33,7 @@ export async function fundWithFriendbot(address: string): Promise<void> {
   if (!r.ok) {
     // Déjà financé : friendbot répond 400, ce n'est pas bloquant.
     const st = await fetchAccountStatus(address)
-    if (!st.funded) throw new ContractError('Network', `Friendbot a refusé la demande (HTTP ${r.status}).`)
+    if (!st.funded) throw new ContractError('Network', t('err.friendbot', { n: r.status }))
   }
 }
 
@@ -49,9 +50,9 @@ export async function addDusdTrustline(address: string): Promise<string> {
       .build()
     const signed = TransactionBuilder.fromXDR(await signer.signTransaction(tx.toXDR(), CONFIG.networkPassphrase), CONFIG.networkPassphrase)
     const sent = await server.sendTransaction(signed)
-    if (sent.status === 'ERROR') throw new Error('transaction refusée')
+    if (sent.status === 'ERROR') throw new Error('transaction rejected')
     const done = await server.pollTransaction(sent.hash, { attempts: 30 })
-    if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error('transaction en échec')
+    if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error('transaction failed')
     return sent.hash
   } catch (e) {
     throw toContractError(e)

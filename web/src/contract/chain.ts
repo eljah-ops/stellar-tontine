@@ -17,7 +17,7 @@ import { getSigner } from '../wallet/signer'
 import type { ContractClient } from './client'
 import {
   ContractError,
-  ERROR_MESSAGES,
+  CONTRACT_ERROR_BY_NUMBER,
   type ContractErrorCode,
   type Address as Addr,
   type Circle,
@@ -37,12 +37,13 @@ const STATUS: Record<number, CircleStatus> = {
 }
 
 export const CHAIN_TOKENS: TokenInfo[] = [
-  { address: CONFIG.dusd.sacContractId, symbol: 'DUSD', name: 'Dollar de démonstration (testnet)', isDemo: true },
+  { address: CONFIG.nativeSac, symbol: 'XLM', name: 'Stellar Lumens (testnet)', isDemo: false, recommended: true },
+  { address: CONFIG.dusd.sacContractId, symbol: 'DUSD', name: 'Demo dollar (testnet)', isDemo: true },
 ]
 // Option de développement : VITE_EXTRA_TOKEN="SYMBOLE:C…" ajoute un jeton SAC de test (ex. pour une recette).
 const extra = (import.meta.env.VITE_EXTRA_TOKEN as string | undefined)?.split(':')
 if (extra && extra.length === 2) {
-  CHAIN_TOKENS.push({ address: extra[1], symbol: extra[0], name: `${extra[0]} (jeton de test, développement)`, isDemo: true })
+  CHAIN_TOKENS.push({ address: extra[1], symbol: extra[0], name: `${extra[0]} (dev test token)`, isDemo: true })
 }
 
 const server = new rpc.Server(CONFIG.rpcUrl)
@@ -51,7 +52,7 @@ const server = new rpc.Server(CONFIG.rpcUrl)
 function unwrap<T>(r: { isOk(): boolean; unwrap(): T; unwrapErr(): { message?: string } }): T {
   if (r.isOk()) return r.unwrap()
   const name = r.unwrapErr().message ?? ''
-  throw new ContractError(name in ERROR_MESSAGES ? (name as ContractErrorCode) : 'Unknown')
+  throw new ContractError(Object.values(CONTRACT_ERROR_BY_NUMBER).includes(name as ContractErrorCode) ? (name as ContractErrorCode) : 'Unknown')
 }
 
 /**
