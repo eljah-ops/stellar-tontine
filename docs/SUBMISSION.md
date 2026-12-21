@@ -36,7 +36,7 @@ Cercle brings the tontine (rotating savings circle), a core savings tool in West
 
 | Champ | Valeur |
 |---|---|
-| Dépôt public | https://github.com/eljah-ops/stellar-tontine (**à passer en public avant l'envoi**) |
+| Dépôt public | https://github.com/eljah-ops/stellar-tontine (public) |
 | Contrat testnet | `CBLGC5PRDYTUERYK7WZJZH5P2RWW74PT6JF4LRYX65CV5R7SDJK7F7LT` |
 | Explorateur | https://stellar.expert/explorer/testnet/contract/CBLGC5PRDYTUERYK7WZJZH5P2RWW74PT6JF4LRYX65CV5R7SDJK7F7LT |
 | Wasm hash | `4f458e7dc588005d47abff4cd93bee6d1fe9a77b8cca9411952adea01a712500` |
@@ -45,7 +45,7 @@ Cercle brings the tontine (rotating savings circle), a core savings tool in West
 | Tour à 12 défauts (pire cas) | `894ade16705b7e44e611c15b0b2d77847f75d02842387cfe98598ba2cdbb55ec` |
 | Cycle complet depuis l'interface réelle (QA finale, 3 comptes locaux, XLM, 1 défaut couvert) | 18 transactions, voir `docs/QA-final.md` §6, par exemple création `49c3e074fb57145b4fa8bf7865dcf355166576fc0913597c423cb571a320ba5b`, clôture avec défaut `ab3f7f7f0ecce53d1c154a4d3d599339964bc27f5d844899f65d3ed0062ccafd`, retrait `59c3eed1cdff4899b605be5bbd9b7c30d93b57b59c127bfda05545622cbbb0bd` |
 | Démo scriptée complète | `npm run demo` : 25 transactions réelles à chaque exécution (hashes affichés en fin de commande) |
-| Démo en ligne | non hébergée à ce jour (hébergement statique possible une fois le dépôt public) ; sinon `cd web && npm ci && npm run dev` |
+| Démo en ligne | https://eljah-ops.github.io/stellar-tontine/ (page des preuves : https://eljah-ops.github.io/stellar-tontine/#/preuves) |
 | Vidéo | optionnelle, script ci-dessous |
 
 Lien de transaction : `https://stellar.expert/explorer/testnet/tx/<hash>`.
