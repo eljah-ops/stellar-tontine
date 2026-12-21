@@ -125,7 +125,6 @@ function View({ data }: { data: Data }) {
           {members.length < seats
             ? `Il manque ${seats - members.length} ${plural(seats - members.length, 'membre', 'membres')} pour démarrer. Partagez cette page pour inviter les autres.`
             : 'Le cercle est complet : n\'importe quel membre peut le démarrer. L\'ordre des bénéficiaires sera alors figé.'}
-          {c.orderMode === 'Random' && ' L\'ordre sera tiré au sort au démarrage.'}
         </p>
       )}
 
@@ -196,6 +195,7 @@ function RoundPanel({ circle: c, round, token, now, me }: { circle: Circle; roun
           </div>
         </div>
       </div>
+      {c.deficit > 0n && <p className="alert">Manque cumulé non couvert par les cautions : {money(c.deficit, token)}.</p>}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
           <b>{paid} sur {total} ont payé</b>

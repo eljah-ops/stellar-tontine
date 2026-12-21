@@ -28,7 +28,7 @@ Node ≥ 22.12 (`.nvmrc` = 22, comme la CI). Développé et vérifié aussi avec
 4. **Outils de démonstration** (bas de page) : avancer l'horloge simulée de 1 h / 1 jour / 1 semaine pour passer
    l'échéance et le délai de grâce, puis « Clôturer le tour » : défauts constatés, caution prélevée, cagnotte créditée.
 5. **Retirer** (`claim`) : la cagnotte et les cautions ne sont versées que sur demande du membre.
-6. **Créer un cercle** : montant, jeton, 3 à 12 membres, caution, durée du tour, délai de grâce, ordre.
+6. **Créer un cercle** : montant, jeton, 3 à 12 membres, caution, durée du tour, délai de grâce (ordre d'arrivée uniquement).
 
 ## Architecture
 

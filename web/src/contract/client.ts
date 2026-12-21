@@ -40,6 +40,8 @@ export interface ContractClient {
   contribute(id: number, who: Address): Promise<TxResult>
   settleRound(id: number): Promise<TxResult>
   claim(id: number, who: Address): Promise<TxResult<bigint>>
+  /** Sans permission : prolonge la durée de vie du stockage du cercle. */
+  extendTtl(id: number): Promise<TxResult>
 
   /** Abonnement aux changements d'état (mock : après chaque écriture). Retourne le désabonnement. */
   subscribe(listener: () => void): () => void

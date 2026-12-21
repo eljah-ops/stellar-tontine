@@ -295,12 +295,6 @@ export class MockContract implements ContractClient, SimulatedControls {
     if (c.members.length < c.maxMembers)
       throw new ContractError('NotFull', 'Le cercle doit être complet pour démarrer.')
     const order = c.members.map((m) => m.address)
-    if (c.orderMode === 'Random') {
-      for (let i = order.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1))
-        ;[order[i], order[j]] = [order[j], order[i]]
-      }
-    }
     c.order = order
     c.status = 'Active'
     c.round = 0
@@ -346,6 +340,7 @@ export class MockContract implements ContractClient, SimulatedControls {
       if (m.guarantee >= c.contribution) m.guarantee -= c.contribution
       else deficit += c.contribution
     }
+    c.deficit += deficit
     const pot = c.contribution * BigInt(c.members.length) - deficit
     this.member(c, c.order[c.round]).claimable += pot
     c.round += 1
@@ -361,6 +356,12 @@ export class MockContract implements ContractClient, SimulatedControls {
       c.roundStart = this.t()
     }
     this.emit()
+  }
+
+  async extendTtl(id: number) {
+    await this.latency()
+    this.get(id)
+    return this.tx(undefined)
   }
 
   async claim(id: number, who: Address) {
@@ -453,7 +454,7 @@ export class MockContract implements ContractClient, SimulatedControls {
       period: 60,
       grace: 60,
       guaranteeMult: 11,
-      orderMode: 'Random',
+      orderMode: 'Join',
     })
   }
 }

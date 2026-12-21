@@ -4,7 +4,6 @@ import { Spinner } from '../components/ui'
 import { IconBack } from '../components/Icons'
 import { useToast } from '../components/Toasts'
 import { useContract } from '../contract'
-import type { OrderMode } from '../contract/types'
 import { describeError } from '../lib/errors'
 import { formatAmount, formatDuration, parseAmount } from '../lib/format'
 import { useWallet } from '../wallet/WalletContext'
@@ -36,7 +35,6 @@ export function Create() {
   const [period, setPeriod] = useState(604_800)
   const [grace, setGrace] = useState(86_400)
   const [mult, setMult] = useState(1)
-  const [order, setOrder] = useState<OrderMode>('Join')
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [connect, setConnect] = useState(false)
@@ -72,7 +70,7 @@ export function Create() {
         period,
         grace,
         guaranteeMult: safeMult,
-        orderMode: order,
+        orderMode: 'Join',
       })
       toast.success(`Cercle créé${r.simulated ? ' (simulé)' : ''}`, `tx ${r.hash.slice(0, 10)}…`)
       navigate(`/cercle/${r.value}`)
@@ -171,19 +169,7 @@ export function Create() {
           <span className="hint">Passé ce délai, un membre qui n'a pas payé est en défaut.</span>
         </div>
 
-        <fieldset className="field">
-          <legend className="label">Ordre des bénéficiaires</legend>
-          <div className="choices two">
-            <label className="choice">
-              <input type="radio" name="order" checked={order === 'Join'} onChange={() => setOrder('Join')} />
-              <div><b>Ordre d'arrivée</b><small>Prévisible et vérifiable.</small></div>
-            </label>
-            <label className="choice">
-              <input type="radio" name="order" checked={order === 'Random'} onChange={() => setOrder('Random')} />
-              <div><b>Tirage au sort</b><small>Équitable entre proches, pas pour de gros enjeux.</small></div>
-            </label>
-          </div>
-        </fieldset>
+        <p className="notice">Les bénéficiaires reçoivent la cagnotte dans l'ordre d'arrivée au cercle : l'ordre est figé au démarrage et vérifiable par tous.</p>
 
         <div className="summary" aria-live="polite">
           <div className="row"><span>Cagnotte reçue à chaque tour</span><span className="amount">{formatAmount(pot)} {tokenInfo.symbol}</span></div>

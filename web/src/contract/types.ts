@@ -7,7 +7,8 @@
 export type Address = string
 
 export type CircleStatus = 'Open' | 'Active' | 'Completed' | 'Cancelled'
-export type OrderMode = 'Join' | 'Random'
+/** Seul « Join » (ordre d'arrivée) existe : le tirage au sort est supprimé du contrat. */
+export type OrderMode = 'Join'
 
 export interface TokenInfo {
   /** Adresse du contrat SAC du jeton. */
@@ -36,6 +37,9 @@ export interface Circle {
   /** Tour en cours (0..n-1) ; n'a de sens que si Active. */
   round: number
   roundStart: number | null
+  /** Cumul des cotisations manquantes non couvertes par une caution. */
+  deficit: bigint
+  /** NB : l'id n'est pas dans le Circle du contrat ; le client l'ajoute (il vient de l'URL). */
   members: Address[]
 }
 
@@ -95,6 +99,7 @@ export type ContractErrorCode =
   | 'Network'
   | 'Rejected'
   | 'InsufficientBalance'
+  | 'Unknown'
 
 export class ContractError extends Error {
   readonly code: ContractErrorCode
