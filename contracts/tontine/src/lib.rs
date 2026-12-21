@@ -28,6 +28,15 @@ pub const MIN_MEMBERS: u32 = 3;
 pub const MAX_MEMBERS: u32 = 12;
 /// Plafond de `period` et de `grace` : 365 jours (évite tout dépassement de `u64`).
 pub const MAX_DURATION: u64 = 365 * 24 * 3600;
+/// `period` minimale (secondes) : sous ce seuil, un créateur peut piéger les membres.
+pub const MIN_PERIOD: u64 = 60;
+/// `grace` minimale (secondes) : la fenêtre de paiement dure au moins `MIN_PERIOD + MIN_GRACE` = 90 s.
+pub const MIN_GRACE: u64 = 30;
+/// Caution minimale : au moins une cotisation.
+pub const MIN_GUARANTEE_MULT: u32 = 1;
+/// Plafond de la cotisation (unités de base du jeton) : 10^15, soit 100 millions d'unités à
+/// 7 décimales. Garantit que tous les cumuls (n² × cotisation) tiennent largement dans un `i128`.
+pub const MAX_CONTRIBUTION: i128 = 1_000_000_000_000_000;
 
 #[contract]
 pub struct Tontine;
@@ -116,11 +125,19 @@ impl Tontine {
         if contribution <= 0 {
             return Err(Error::InvalidAmount);
         }
+        if contribution > MAX_CONTRIBUTION {
+            return Err(Error::ContributionTooLarge);
+        }
         if !(MIN_MEMBERS..=MAX_MEMBERS).contains(&max_members) {
             return Err(Error::InvalidMembers);
         }
-        if period == 0 || period > MAX_DURATION || grace > MAX_DURATION {
+        if !(MIN_PERIOD..=MAX_DURATION).contains(&period)
+            || !(MIN_GRACE..=MAX_DURATION).contains(&grace)
+        {
             return Err(Error::InvalidPeriod);
+        }
+        if guarantee_mult < MIN_GUARANTEE_MULT {
+            return Err(Error::GuaranteeTooLow);
         }
         if guarantee_mult > max_members - 1 {
             return Err(Error::InvalidGuarantee);
@@ -190,7 +207,10 @@ impl Tontine {
         members.remove(idx);
         set_members(&env, circle_id, &members);
         m.active = false;
-        m.claimable += m.guarantee;
+        m.claimable = m
+            .claimable
+            .checked_add(m.guarantee)
+            .ok_or(Error::InvalidAmount)?;
         m.guarantee = 0;
         set_member(&env, circle_id, &member, &m);
         Left { circle_id, member }.publish(&env);
@@ -207,7 +227,10 @@ impl Tontine {
         let members = get_members(&env, circle_id);
         for addr in members.iter() {
             let mut m = active_member(&env, circle_id, &addr)?;
-            m.claimable += m.guarantee;
+            m.claimable = m
+                .claimable
+                .checked_add(m.guarantee)
+                .ok_or(Error::InvalidAmount)?;
             m.guarantee = 0;
             set_member(&env, circle_id, &addr, &m);
         }
@@ -258,6 +281,7 @@ impl Tontine {
         // Effets avant interaction.
         m.paid_round = circle.round + 1;
         set_member(&env, circle_id, &member, &m);
+        bump_core(&env, circle_id);
         transfer(
             &env,
             &circle.token,
@@ -315,7 +339,10 @@ impl Tontine {
                         .checked_add(circle.contribution)
                         .ok_or(Error::InvalidAmount)?;
                 } else {
-                    circle.deficit += circle.contribution;
+                    circle.deficit = circle
+                        .deficit
+                        .checked_add(circle.contribution)
+                        .ok_or(Error::InvalidAmount)?;
                 }
                 Defaulted {
                     circle_id,
@@ -326,7 +353,10 @@ impl Tontine {
                 .publish(&env);
             }
             if is_last {
-                m.claimable += m.guarantee;
+                m.claimable = m
+                    .claimable
+                    .checked_add(m.guarantee)
+                    .ok_or(Error::InvalidAmount)?;
                 m.guarantee = 0;
             }
             if addr == beneficiary {
@@ -370,6 +400,7 @@ impl Tontine {
         }
         m.claimable = 0;
         set_member(&env, circle_id, &member, &m);
+        bump_core(&env, circle_id);
         transfer(
             &env,
             &circle.token,

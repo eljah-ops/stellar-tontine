@@ -100,3 +100,10 @@ pub fn bump_circle(env: &Env, id: u32, members: &Vec<Address>) {
     }
     bump_instance(env);
 }
+
+/// Prolonge le TTL du cercle, de la liste des membres et de l'instance (sans parcourir les membres).
+pub fn bump_core(env: &Env, id: u32) {
+    bump(env, &DataKey::Circle(id));
+    bump(env, &DataKey::Members(id));
+    bump_instance(env);
+}

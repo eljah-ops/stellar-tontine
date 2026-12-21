@@ -156,7 +156,7 @@ fn cycle_nominal_3_membres() {
 #[test]
 fn evenements_emis() {
     let t = setup(3);
-    let cid = t.started(3, 0);
+    let cid = t.started(3, 1);
     t.client.contribute(&cid, &t.users[1]);
     assert_eq!(
         t.env.events().all().filter_by_contract(&t.id),
@@ -187,7 +187,7 @@ fn evenements_emis() {
 #[test]
 fn ordre_join_respecte_l_ordre_d_arrivee() {
     let t = setup(5);
-    let cid = t.create(5, 0, OrderMode::Join);
+    let cid = t.create(5, 1, OrderMode::Join);
     for u in &t.users[1..] {
         t.client.join(&cid, u);
     }
@@ -267,23 +267,9 @@ fn caution_epuisee_cagnotte_reduite() {
 }
 
 #[test]
-fn defaut_sans_caution_enregistre_le_deficit() {
-    let t = setup(3);
-    let cid = t.started(3, 0);
-    t.client.contribute(&cid, &t.users[0]);
-    t.client.contribute(&cid, &t.users[1]);
-    t.advance(PERIOD + GRACE + 1);
-    t.client.settle_round(&cid);
-    assert_eq!(t.client.get_member(&cid, &t.users[0]).claimable, 2 * C);
-    assert_eq!(t.client.get_circle(&cid).deficit, C);
-    assert_eq!(t.client.get_member(&cid, &t.users[2]).defaults, 1);
-    t.check_invariant(cid);
-}
-
-#[test]
 fn cloture_anticipee_quand_tous_ont_paye() {
     let t = setup(3);
-    let cid = t.started(3, 0);
+    let cid = t.started(3, 1);
     for u in &t.users {
         t.client.contribute(&cid, u);
     }
@@ -317,19 +303,19 @@ fn defaut_au_dernier_tour_libere_les_cautions_restantes() {
 #[test]
 fn double_paiement_refuse() {
     let t = setup(3);
-    let cid = t.started(3, 0);
+    let cid = t.started(3, 1);
     t.client.contribute(&cid, &t.users[0]);
     assert_eq!(
         t.client.try_contribute(&cid, &t.users[0]),
         Err(Ok(Error::AlreadyPaid))
     );
-    assert_eq!(t.bal(&t.users[0]), START_BAL - C);
+    assert_eq!(t.bal(&t.users[0]), START_BAL - 2 * C); // caution + cotisation
 }
 
 #[test]
 fn paiement_hors_fenetre_ou_hors_etat_refuse() {
     let t = setup(3);
-    let cid = t.create(3, 0, OrderMode::Join);
+    let cid = t.create(3, 1, OrderMode::Join);
     t.client.join(&cid, &t.users[1]);
     // cercle encore ouvert
     assert_eq!(
@@ -351,7 +337,7 @@ fn paiement_hors_fenetre_ou_hors_etat_refuse() {
 #[test]
 fn non_membre_rejete() {
     let t = setup(4);
-    let cid = t.started(3, 0);
+    let cid = t.started(3, 1);
     let intrus = &t.users[3];
     assert_eq!(
         t.client.try_contribute(&cid, intrus),
@@ -368,7 +354,7 @@ fn non_membre_rejete() {
 #[test]
 fn double_claim_refuse() {
     let t = setup(3);
-    let cid = t.started(3, 0);
+    let cid = t.started(3, 1);
     for u in &t.users {
         t.client.contribute(&cid, u);
     }
@@ -404,27 +390,77 @@ fn bornes_de_membres_et_parametres() {
             &OrderMode::Join,
         )
     };
-    assert_eq!(mk(C, 2, 10, 0, 0), Err(Ok(Error::InvalidMembers)));
-    assert_eq!(mk(C, 13, 10, 0, 0), Err(Ok(Error::InvalidMembers)));
-    assert_eq!(mk(C, 0, 10, 0, 0), Err(Ok(Error::InvalidMembers)));
-    assert!(mk(C, 3, 10, 0, 0).is_ok());
-    assert!(mk(C, 12, 10, 0, 11).is_ok());
-    assert_eq!(mk(C, 12, 10, 0, 12), Err(Ok(Error::InvalidGuarantee)));
-    assert_eq!(mk(C, 3, 10, 0, 3), Err(Ok(Error::InvalidGuarantee)));
-    assert_eq!(mk(0, 3, 10, 0, 0), Err(Ok(Error::InvalidAmount)));
-    assert_eq!(mk(-5, 3, 10, 0, 0), Err(Ok(Error::InvalidAmount)));
-    assert_eq!(mk(i128::MAX, 3, 10, 0, 0), Err(Ok(Error::InvalidAmount)));
-    assert_eq!(mk(C, 3, 0, 0, 0), Err(Ok(Error::InvalidPeriod)));
+    let (p, g) = (MIN_PERIOD, MIN_GRACE);
+    // membres 3..=12
+    assert_eq!(mk(C, 2, p, g, 1), Err(Ok(Error::InvalidMembers)));
+    assert_eq!(mk(C, 13, p, g, 1), Err(Ok(Error::InvalidMembers)));
+    assert_eq!(mk(C, 0, p, g, 1), Err(Ok(Error::InvalidMembers)));
+    assert!(mk(C, 3, p, g, 1).is_ok());
+    assert!(mk(C, 12, p, g, 11).is_ok());
+    // caution : 1 <= mult <= n - 1
+    assert_eq!(mk(C, 12, p, g, 12), Err(Ok(Error::InvalidGuarantee)));
+    assert_eq!(mk(C, 3, p, g, 3), Err(Ok(Error::InvalidGuarantee)));
+    assert_eq!(mk(C, 3, p, g, 0), Err(Ok(Error::GuaranteeTooLow)));
+    assert_eq!(mk(C, 12, p, g, 0), Err(Ok(Error::GuaranteeTooLow)));
+    // montants
+    assert_eq!(mk(0, 3, p, g, 1), Err(Ok(Error::InvalidAmount)));
+    assert_eq!(mk(-5, 3, p, g, 1), Err(Ok(Error::InvalidAmount)));
     assert_eq!(
-        mk(C, 3, MAX_DURATION + 1, 0, 0),
+        mk(i128::MAX, 3, p, g, 1),
+        Err(Ok(Error::ContributionTooLarge))
+    );
+    assert_eq!(
+        mk(MAX_CONTRIBUTION + 1, 3, p, g, 1),
+        Err(Ok(Error::ContributionTooLarge))
+    );
+    // durées
+    assert_eq!(mk(C, 3, 0, g, 1), Err(Ok(Error::InvalidPeriod)));
+    assert_eq!(mk(C, 3, 1, 0, 1), Err(Ok(Error::InvalidPeriod)));
+    assert_eq!(mk(C, 3, p - 1, g, 1), Err(Ok(Error::InvalidPeriod)));
+    assert_eq!(mk(C, 3, p, g - 1, 1), Err(Ok(Error::InvalidPeriod)));
+    assert_eq!(mk(C, 3, p, 0, 1), Err(Ok(Error::InvalidPeriod)));
+    assert_eq!(
+        mk(C, 3, MAX_DURATION + 1, g, 1),
         Err(Ok(Error::InvalidPeriod))
     );
     assert_eq!(
-        mk(C, 3, 10, MAX_DURATION + 1, 0),
+        mk(C, 3, p, MAX_DURATION + 1, 1),
         Err(Ok(Error::InvalidPeriod))
     );
-    // un cercle rejeté n'a consommé aucun identifiant
-    assert_eq!(c.circle_count(), 2);
+    assert!(mk(C, 3, MAX_DURATION, MAX_DURATION, 1).is_ok());
+    // un cercle rejeté n'a consommé aucun identifiant : seuls 3 cercles valides existent
+    assert_eq!(c.circle_count(), 3);
+}
+
+#[test]
+fn cotisation_maximale_acceptee_et_cycle_sans_depassement() {
+    // Plafond : le cumul n² × cotisation reste très loin des bornes de i128.
+    assert!(MAX_CONTRIBUTION
+        .checked_mul((MAX_MEMBERS * MAX_MEMBERS) as i128 * 2)
+        .is_some());
+    let t = setup(3);
+    let mint = StellarAssetClient::new(&t.env, &t.token.address);
+    for u in &t.users {
+        mint.mint(u, &(4 * MAX_CONTRIBUTION));
+    }
+    let cid = t.client.create_circle(
+        &t.users[0],
+        &t.token.address,
+        &MAX_CONTRIBUTION,
+        &3,
+        &PERIOD,
+        &GRACE,
+        &2,
+        &OrderMode::Join,
+    );
+    t.client.join(&cid, &t.users[1]);
+    t.client.join(&cid, &t.users[2]);
+    t.client.start(&cid, &t.users[0]);
+    for _ in 0..3 {
+        t.advance(PERIOD + GRACE + 1); // tout le monde fait défaut : caution puis déficit
+        t.client.settle_round(&cid);
+    }
+    assert_eq!(t.client.get_circle(&cid).status, Status::Completed);
 }
 
 #[test]
@@ -498,7 +534,7 @@ fn quitter_et_annuler_remboursent_les_cautions() {
 #[test]
 fn leave_refuse_apres_demarrage() {
     let t = setup(3);
-    let cid = t.started(3, 0);
+    let cid = t.started(3, 1);
     assert_eq!(
         t.client.try_leave(&cid, &t.users[1]),
         Err(Ok(Error::NotOpen))
@@ -512,7 +548,7 @@ fn leave_refuse_apres_demarrage() {
 #[should_panic(expected = "Auth")]
 fn contribute_sans_autorisation_du_membre() {
     let t = setup(3);
-    let cid = t.started(3, 0);
+    let cid = t.started(3, 1);
     let attacker = Address::generate(&t.env);
     only_auth(
         &t,
@@ -527,7 +563,7 @@ fn contribute_sans_autorisation_du_membre() {
 #[should_panic(expected = "Auth")]
 fn claim_sans_autorisation_du_membre() {
     let t = setup(3);
-    let cid = t.started(3, 0);
+    let cid = t.started(3, 1);
     for u in &t.users {
         t.client.contribute(&cid, u);
     }
@@ -546,7 +582,7 @@ fn claim_sans_autorisation_du_membre() {
 #[should_panic(expected = "Auth")]
 fn join_sans_autorisation() {
     let t = setup(3);
-    let cid = t.create(3, 0, OrderMode::Join);
+    let cid = t.create(3, 1, OrderMode::Join);
     let attacker = Address::generate(&t.env);
     only_auth(
         &t,
@@ -573,19 +609,19 @@ fn create_circle_sans_autorisation_du_createur() {
             3u32,
             PERIOD,
             GRACE,
-            0u32,
+            1u32,
             OrderMode::Join,
         )
             .into_val(&t.env),
     );
-    t.create(3, 0, OrderMode::Join);
+    t.create(3, 1, OrderMode::Join);
 }
 
 #[test]
 #[should_panic(expected = "Auth")]
 fn cancel_par_un_non_createur() {
     let t = setup(3);
-    let cid = t.create(3, 0, OrderMode::Join);
+    let cid = t.create(3, 1, OrderMode::Join);
     only_auth(&t, &t.users[1], "cancel", (cid,).into_val(&t.env));
     t.client.cancel(&cid);
 }
@@ -594,7 +630,7 @@ fn cancel_par_un_non_createur() {
 #[should_panic(expected = "Auth")]
 fn leave_sans_autorisation() {
     let t = setup(3);
-    let cid = t.create(3, 0, OrderMode::Join);
+    let cid = t.create(3, 1, OrderMode::Join);
     t.client.join(&cid, &t.users[1]);
     only_auth(
         &t,
@@ -609,7 +645,7 @@ fn leave_sans_autorisation() {
 #[should_panic(expected = "Auth")]
 fn start_sans_autorisation() {
     let t = setup(3);
-    let cid = t.create(3, 0, OrderMode::Join);
+    let cid = t.create(3, 1, OrderMode::Join);
     t.client.join(&cid, &t.users[1]);
     t.client.join(&cid, &t.users[2]);
     only_auth(
@@ -626,7 +662,7 @@ fn start_sans_autorisation() {
 #[test]
 fn ttl_prolonge_et_extend_ttl_sans_permission() {
     let t = setup(3);
-    let cid = t.create(3, 0, OrderMode::Join);
+    let cid = t.create(3, 1, OrderMode::Join);
     let key = DataKey::Circle(cid);
     let ttl = |t: &T| {
         t.env
@@ -650,7 +686,7 @@ fn ttl_prolonge_et_extend_ttl_sans_permission() {
 #[test]
 fn ecriture_prolonge_le_ttl() {
     let t = setup(3);
-    let cid = t.create(3, 0, OrderMode::Join);
+    let cid = t.create(3, 1, OrderMode::Join);
     let seq = t.env.ledger().sequence();
     t.env.ledger().set_sequence_number(seq + 160 * 17_280);
     t.client.join(&cid, &t.users[1]);
@@ -659,4 +695,37 @@ fn ecriture_prolonge_le_ttl() {
         .env
         .as_contract(&t.id, || t.env.storage().persistent().get_ttl(&key));
     assert!(ttl >= 30 * 17_280);
+}
+
+// ---------- Budget de ressources ----------
+
+#[test]
+fn budget_settle_round_a_12_membres_pire_cas() {
+    let t = setup(12);
+    let cid = t.started(12, 11);
+    // pire cas : personne n'a payé, 12 défauts couverts, écritures de 12 membres + cercle
+    t.advance(PERIOD + GRACE + 1);
+    t.client.settle_round(&cid);
+    let b = t.env.cost_estimate().budget();
+    let (cpu, mem) = (b.cpu_instruction_cost(), b.memory_bytes_cost());
+    std::println!("settle_round (12 membres, 12 défauts) : cpu={cpu} mem={mem}");
+    // Limites réseau par transaction : 400 M d'instructions, 41 Mo de mémoire.
+    assert!(cpu < 100_000_000, "cpu={cpu}");
+    assert!(mem < 20_000_000, "mem={mem}");
+}
+
+#[test]
+fn contribute_et_claim_prolongent_le_ttl_du_cercle() {
+    let t = setup(3);
+    let cid = t.started(3, 1);
+    let ttl = |key: &DataKey| {
+        t.env
+            .as_contract(&t.id, || t.env.storage().persistent().get_ttl(key))
+    };
+    let seq = t.env.ledger().sequence();
+    t.env.ledger().set_sequence_number(seq + 160 * 17_280);
+    assert!(ttl(&DataKey::Circle(cid)) < 30 * 17_280);
+    t.client.contribute(&cid, &t.users[0]);
+    assert!(ttl(&DataKey::Circle(cid)) >= 30 * 17_280);
+    assert!(ttl(&DataKey::Members(cid)) >= 30 * 17_280);
 }

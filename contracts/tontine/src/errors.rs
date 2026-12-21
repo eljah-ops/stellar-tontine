@@ -11,7 +11,7 @@ pub enum Error {
     InvalidAmount = 2,
     /// Nombre de membres hors de 3..=12.
     InvalidMembers = 3,
-    /// Période nulle ou trop longue (> 365 jours), ou grâce trop longue.
+    /// Période < 60 s ou > 365 j, ou grâce < 30 s ou > 365 j.
     InvalidPeriod = 4,
     /// Multiplicateur de caution supérieur à `max_members - 1`.
     InvalidGuarantee = 5,
@@ -39,4 +39,8 @@ pub enum Error {
     RoundNotOver = 16,
     /// Rien à retirer.
     NothingToClaim = 17,
+    /// Caution minimale : `guarantee_mult` doit être au moins 1.
+    GuaranteeTooLow = 18,
+    /// Cotisation supérieure au plafond `MAX_CONTRIBUTION`.
+    ContributionTooLarge = 19,
 }
