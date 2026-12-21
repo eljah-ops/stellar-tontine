@@ -18,12 +18,12 @@ Petits commits, un sujet chacun. Jamais de secret, jamais de `--no-verify`.
 ## Pull Requests
 1. `git switch main && git pull` puis `git switch -c feat/...`.
 2. Pousser et ouvrir une PR vers `main` avec le gabarit rempli (preuve incluse).
-3. La CI doit être verte. Une relecture par un autre membre (Eljah ou Mohamed pour le travail des agents ; Shérif QA relit avant).
+3. La CI doit être verte. Une relecture (commentaire dans la PR) par un autre membre (Eljah ou Mohamed pour le travail des agents ; Shérif QA relit avant).
 4. Fusion en **squash merge** : un commit propre par PR sur `main`. La branche est supprimée après fusion.
 5. Pas de PR de plus de ~400 lignes sans bonne raison.
 
 ## Protection de `main` (à activer sur GitHub)
-- PR obligatoire, 1 approbation, CODEOWNERS respectés.
+- PR obligatoire (aucun push direct, administrateurs inclus). Approbation GitHub à 0 : les agents poussent sous le compte du propriétaire, qui ne peut pas approuver sa propre PR. La relecture humaine reste une règle d'équipe, tracée dans la PR.
 - Vérifications requises : `Contrat Soroban`, `Interface web`, branche à jour.
 - Historique linéaire, force-push et suppression interdits, y compris pour les admins.
 - Fusion en squash uniquement, suppression auto des branches fusionnées.
