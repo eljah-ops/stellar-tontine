@@ -245,3 +245,14 @@ footer.foot { margin-top: var(--s-7); padding-top: var(--s-4); border-top: 1.5px
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+/* ───────────── Accueil du compte testnet ───────────── */
+.steps { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-4); }
+.steps li { display: grid; gap: var(--s-2); padding-bottom: var(--s-4); border-bottom: 1px dashed var(--rule); align-items: start; }
+.steps li:last-child { border-bottom: 0; padding-bottom: 0; }
+.steps p { font-size: 0.9rem; }
+.steps li.done b { color: var(--sage); }
+@media (min-width: 640px) { .steps li { grid-template-columns: 1fr auto; gap: var(--s-4); } }
+.cmd { display: block; margin-top: var(--s-2); padding: var(--s-2) var(--s-3); background: var(--ink); color: var(--paper); border-radius: var(--r-s); font-family: ui-monospace, 'Cascadia Mono', monospace; font-size: 0.8rem; word-break: break-all; user-select: all; }
+.testbar { background: var(--sage-soft); border: 1.5px solid var(--sage); border-radius: var(--r-m); padding: var(--s-2) var(--s-4); font-size: 0.875rem; }
+.warnbox { border: 2px solid var(--alert); background: var(--alert-soft); color: #5b1710; border-radius: var(--r-m); padding: var(--s-3) var(--s-4); font-size: 0.9rem; }

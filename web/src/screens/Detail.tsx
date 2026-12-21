@@ -5,7 +5,8 @@ import { Avatar, ConfirmButton, ErrorState, Skeletons, Spinner } from '../compon
 import { IconBack, IconCheck, IconClock } from '../components/Icons'
 import { WalletDialog } from '../components/WalletDialog'
 import { useContract } from '../contract'
-import { ContractError, type Circle, type Member, type RoundStatus, type TokenInfo } from '../contract/types'
+import { type Circle, type Member, type RoundStatus, type TokenInfo } from '../contract/types'
+import { toContractError } from '../lib/errors'
 import { STATUS_CLASS, STATUS_LABEL, circleName, guaranteeOf, money, potOf, tokenOf } from '../lib/circle'
 import { displayName, formatDuration, formatRemaining, isDemoAlias, plural, shortAddress } from '../lib/format'
 import { useNow, useQuery } from '../lib/hooks'
@@ -46,7 +47,7 @@ export function Detail() {
       {q.error != null && !q.data && (
         <ErrorState
           error={q.error}
-          onRetry={q.error instanceof ContractError && q.error.code === 'NotFound' ? undefined : q.reload}
+          onRetry={toContractError(q.error).code === 'CircleNotFound' ? undefined : q.reload}
         />
       )}
       {q.data && <View data={q.data} />}

@@ -5,6 +5,7 @@ import { displayName } from '../lib/format'
 import { useWallet } from '../wallet/WalletContext'
 import { IconWallet, Logo } from './Icons'
 import { WalletDialog } from './WalletDialog'
+import { Onboarding } from './Onboarding'
 import { SimPanel } from './SimPanel'
 
 export function Shell() {
@@ -46,7 +47,14 @@ export function Shell() {
           </span>
         </div>
       )}
+      {!simulated && (
+        <div className="testbar" role="note">
+          <strong>Testnet Stellar.</strong> Transactions réelles sur un réseau de test : jetons sans valeur, contrat non audité.
+          Chaque action affiche son hash et un lien vers l'explorateur.
+        </div>
+      )}
       <main>
+        <Onboarding />
         <Outlet />
       </main>
       {simulated && <SimPanel />}
