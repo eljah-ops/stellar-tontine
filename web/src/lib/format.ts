@@ -3,16 +3,18 @@ import type { Address } from '../contract/types'
 import { currentLang, t, tp } from '../i18n'
 
 const UNIT = 10_000_000n
+const unitOf = (decimals: number) => 10n ** BigInt(decimals)
 
 /** Montant en unités de base → « 1 234,5 » (fr) ou « 1,234.5 » (en), jusqu'à 2 décimales. */
-export function formatAmount(v: bigint): string {
+export function formatAmount(v: bigint, decimals = 7): string {
+  const UNIT = unitOf(decimals)
   const fr = currentLang() === 'fr'
   const neg = v < 0n
   const abs = neg ? -v : v
   const whole = abs / UNIT
   const frac = abs % UNIT
   const wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, fr ? '\u202f' : ',')
-  let fracStr = frac.toString().padStart(7, '0').replace(/0+$/, '')
+  let fracStr = frac.toString().padStart(decimals, '0').replace(/0+$/, '')
   if (fracStr.length > 2) fracStr = fracStr.slice(0, 2).replace(/0+$/, '') || ''
   const out = fracStr ? `${wholeStr}${fr ? ',' : '.'}${fracStr}` : wholeStr
   return (neg ? '−' : '') + out

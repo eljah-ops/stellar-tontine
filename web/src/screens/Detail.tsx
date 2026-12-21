@@ -9,9 +9,13 @@ import { type Circle, type Member, type RoundStatus, type TokenInfo } from '../c
 import { ShareDialog, InviteCard } from '../components/Share'
 import { useI18n } from '../i18n'
 import { toContractError } from '../lib/errors'
-import { STATUS_CLASS, circleName, statusLabel, guaranteeOf, money, potOf, tokenOf } from '../lib/circle'
+import { STATUS_CLASS, circleName, statusLabel, guaranteeOf, money, potOf } from '../lib/circle'
 import { displayName, formatDuration, formatRemaining, isDemoAlias, shortAddress } from '../lib/format'
 import { useNow, useQuery } from '../lib/hooks'
+import { Fcfa } from '../components/Fcfa'
+import { ReliabilityBadge } from '../components/ReliabilityBadge'
+import { closedRounds } from '../lib/reliability'
+import { useToken } from '../lib/tokens'
 import { useAction } from '../lib/useAction'
 import { useWallet } from '../wallet/WalletContext'
 
@@ -62,9 +66,8 @@ function View({ data }: { data: Data }) {
   const { t, tp } = useI18n()
   const [share, setShare] = useState(false)
   const { circle: c, members, round } = data
-  const { client } = useContract()
   const { session } = useWallet()
-  const token = tokenOf(client.tokens, c.token)
+  const token = useToken(c.token)
   const now = useNow()
   const me = session ? members.find((m) => m.address === session.address) : undefined
 
@@ -124,8 +127,8 @@ function View({ data }: { data: Data }) {
       </div>
 
       <dl className="facts">
-        <Fact label={t('detail.fact.contribution')} value={money(c.contribution, token)} />
-        <Fact label={t('detail.fact.pot')} value={money(potOf(c), token)} />
+        <Fact label={t('detail.fact.contribution')} value={money(c.contribution, token)} extra={<Fcfa amount={c.contribution} token={token} />} />
+        <Fact label={t('detail.fact.pot')} value={money(potOf(c), token)} extra={<Fcfa amount={potOf(c)} token={token} />} />
         <Fact label={c.guaranteeMult === 0 ? t('detail.fact.guarantee') : t('detail.fact.guarantee_n', { n: c.guaranteeMult })} value={c.guaranteeMult === 0 ? t('detail.fact.none') : money(guaranteeOf(c), token)} />
         <Fact label={t('detail.fact.timing')} value={`${formatDuration(c.period)} / ${c.grace ? formatDuration(c.grace) : '—'}`} />
       </dl>
@@ -169,11 +172,12 @@ function View({ data }: { data: Data }) {
   )
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value, extra }: { label: string; value: string; extra?: React.ReactNode }) {
   return (
     <div className="fact">
       <dt>{label}</dt>
       <dd className="amount">{value}</dd>
+      {extra && <dd>{extra}</dd>}
     </div>
   )
 }
@@ -350,7 +354,7 @@ function Actions({
 }
 
 function MemberRow({ m, circle: c, round, token, isMe }: { m: Member; circle: Circle; round: RoundStatus | null; token: TokenInfo; isMe: boolean }) {
-  const { t, tp } = useI18n()
+  const { t } = useI18n()
   const name = displayName(m.address)
   const paid = round?.paid.find((p) => p.address === m.address)?.paid
   const isBeneficiary = round?.beneficiary === m.address
@@ -359,7 +363,7 @@ function MemberRow({ m, circle: c, round, token, isMe }: { m: Member; circle: Ci
       <Avatar name={name} seed={m.address} />
       <div className="who">
         <div className="name">
-          {name}
+          <Link to={`/membre/${m.address}`}>{name}</Link>
           {isMe && <span className="muted"> {t('detail.you')}</span>}
           {m.address === c.creator && <span className="muted"> · {t('detail.creator')}</span>}
         </div>
@@ -368,9 +372,7 @@ function MemberRow({ m, circle: c, round, token, isMe }: { m: Member; circle: Ci
           {isBeneficiary && <span className="chip chip-clay">{t('detail.badge.beneficiary')}</span>}
           {paid === true && <span className="chip chip-active"><IconCheck width={12} height={12} /> {t('detail.badge.paid')}</span>}
           {paid === false && <span className="chip">{t('detail.badge.waiting')}</span>}
-          <span className={`chip ${m.defaults > 0 ? 'chip-warn' : ''}`} title={t('detail.badge.defaults_tip')}>
-            {tp('default', m.defaults)}
-          </span>
+          <ReliabilityBadge rounds={closedRounds(c)} defaults={m.defaults} />
           {m.guaranteeBalance > 0n && <span className="chip">{t('detail.badge.guarantee', { amount: money(m.guaranteeBalance, token) })}</span>}
         </div>
       </div>

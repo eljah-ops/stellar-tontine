@@ -19,6 +19,14 @@ export interface TokenInfo {
   isDemo: boolean
   /** Jeton conseillé pour essayer : le friendbot en donne, aucune ligne de confiance requise. */
   recommended?: boolean
+  /** Décimales du jeton (7 pour tout SAC d'actif classique). */
+  decimals?: number
+  /** Vrai tant que le symbole n'a pas pu être lu sur le contrat du jeton (affichage de repli). */
+  unresolved?: boolean
+  /** Émetteur classique, pour la ligne de confiance (jetons qui en demandent une). */
+  issuer?: string
+  /** Page d'aide pour obtenir ce jeton de test. */
+  faucetUrl?: string
 }
 
 export interface Circle {

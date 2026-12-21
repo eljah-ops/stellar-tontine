@@ -61,6 +61,10 @@ stellar contract build          # needs the Stellar CLI 30.x
 npm run bindings                # regenerate the TypeScript bindings
 ```
 
+## Live demo
+
+URL: _to be filled in once the repository is public and GitHub Pages is enabled_ (Settings → Pages → Source: GitHub Actions). The workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) builds `web/` against the real testnet contract on every push to `main` (routing is hash-based, so no 404 on reload). Until then, run it locally (see "Run it"). The [on-chain proofs page](#/preuves) of the app re-reads the key transactions live from the RPC.
+
 ## Screenshots
 
 Mobile (375 px) and desktop. The interface is in French by default, with an English switch (FR/EN button, choice kept locally).
@@ -72,6 +76,10 @@ Mobile (375 px) and desktop. The interface is in French by default, with an Engl
 | Guided tour of a demo circle | Desktop home | Desktop invitation (English) |
 | --- | --- | --- |
 | ![Guided tour](docs/screens/mobile-visite-guidee.jpg) | ![Desktop home](docs/screens/desktop-accueil.jpg) | ![Desktop invitation in English](docs/screens/desktop-invitation-en.jpg) |
+
+| On-chain proofs, verified live | Test USDC: guided trustline and faucet link |
+| --- | --- |
+| ![On-chain proofs page](docs/screens/mobile-preuves-onchain.jpg) | ![Token choice with USDC trustline](docs/screens/mobile-usdc-ligne-de-confiance.jpg) |
 
 The app is an installable PWA (manifest, icons, minimal offline home screen).
 
