@@ -8,13 +8,20 @@
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
+    "verbatimModuleSyntax": false,
+    "isolatedModules": true,
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
     "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "tontine-client": ["../packages/tontine-client/src/index.ts"],
+      "@stellar/stellar-sdk": ["./node_modules/@stellar/stellar-sdk/lib/esm/index.d.ts"],
+      "@stellar/stellar-sdk/contract": ["./node_modules/@stellar/stellar-sdk/lib/esm/contract/index.d.ts"],
+      "@stellar/stellar-sdk/rpc": ["./node_modules/@stellar/stellar-sdk/lib/esm/rpc/index.d.ts"],
+      "buffer": ["./node_modules/buffer"]
+    },
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"]

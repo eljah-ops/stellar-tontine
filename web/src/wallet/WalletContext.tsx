@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Keypair, TransactionBuilder } from 'tontine-client'
 import type { Address } from '../contract/types'
+import { setSigner } from './signer'
 
-export type WalletSource = 'wallet' | 'demo'
+export type WalletSource = 'wallet' | 'demo' | 'local'
 export interface Session {
   address: Address
   source: WalletSource
@@ -14,16 +16,23 @@ interface WalletApi {
   connectWallet: () => Promise<void>
   /** Mode simulé : agir au nom d'un compte de démonstration. */
   connectDemo: (address: Address) => void
+  /** Compte de test local, jetable, généré dans le navigateur (testnet uniquement). */
+  connectLocal: () => void
   disconnect: () => Promise<void>
 }
 
 const Ctx = createContext<WalletApi | null>(null)
-const KEY = 'tontine.demo-session'
+const KEY = 'tontine.session'
+/** Clé jetable du compte de test local : sessionStorage seulement (disparaît à la fermeture de l'onglet). */
+const LOCAL_KEY = 'tontine.local-test-key'
 
 function loadSession(): Session | null {
   try {
     const raw = sessionStorage.getItem(KEY)
-    return raw ? (JSON.parse(raw) as Session) : null
+    if (!raw) return null
+    const s = JSON.parse(raw) as Session
+    if (s.source === 'local' && !sessionStorage.getItem(LOCAL_KEY)) return null
+    return s
   } catch {
     return null
   }
@@ -50,6 +59,40 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     else sessionStorage.removeItem(KEY)
   }
 
+  // Branche le signataire correspondant à la session pour le client de chaîne.
+  useEffect(() => {
+    if (!session || session.source === 'demo') {
+      setSigner(null)
+      return
+    }
+    const address = session.address
+    if (session.source === 'local') {
+      const secret = sessionStorage.getItem(LOCAL_KEY)
+      if (!secret) {
+        setSigner(null)
+        return
+      }
+      const kp = Keypair.fromSecret(secret)
+      setSigner({
+        address,
+        signTransaction: async (xdr, passphrase) => {
+          const tx = TransactionBuilder.fromXDR(xdr, passphrase)
+          tx.sign(kp)
+          return tx.toXDR()
+        },
+      })
+      return
+    }
+    setSigner({
+      address,
+      signTransaction: async (xdr, networkPassphrase) => {
+        const kit = await loadKit()
+        const { signedTxXdr } = await kit.signTransaction(xdr, { networkPassphrase, address })
+        return signedTxXdr
+      },
+    })
+  }, [session])
+
   const connectWallet = useCallback(async () => {
     setConnecting(true)
     try {
@@ -63,6 +106,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const connectDemo = useCallback((address: Address) => persist({ address, source: 'demo' }), [])
 
+  const connectLocal = useCallback(() => {
+    let secret = sessionStorage.getItem(LOCAL_KEY)
+    if (!secret) {
+      secret = Keypair.random().secret()
+      sessionStorage.setItem(LOCAL_KEY, secret)
+    }
+    persist({ address: Keypair.fromSecret(secret).publicKey(), source: 'local' })
+  }, [])
+
   const disconnect = useCallback(async () => {
     if (session?.source === 'wallet') {
       try {
@@ -72,12 +124,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         /* le portefeuille peut déjà être déconnecté */
       }
     }
+    // Le compte local garde sa clé en sessionStorage tant que l'onglet reste ouvert (pour se reconnecter).
     persist(null)
   }, [session])
 
   const value = useMemo(
-    () => ({ session, connecting, connectWallet, connectDemo, disconnect }),
-    [session, connecting, connectWallet, connectDemo, disconnect],
+    () => ({ session, connecting, connectWallet, connectDemo, connectLocal, disconnect }),
+    [session, connecting, connectWallet, connectDemo, connectLocal, disconnect],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

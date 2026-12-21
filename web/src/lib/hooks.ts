@@ -19,6 +19,12 @@ export function useQuery<T>(load: () => Promise<T>, deps: unknown[]): Query<T> {
   const [tick, setTick] = useState(0)
 
   useEffect(() => client.subscribe(() => setTick((t) => t + 1)), [client])
+  // Sur la chaîne, d'autres comptes agissent : on rafraîchit régulièrement.
+  useEffect(() => {
+    if (client.mode !== 'chain') return
+    const id = setInterval(() => setTick((t) => t + 1), 12_000)
+    return () => clearInterval(id)
+  }, [client])
 
   useEffect(() => {
     let alive = true

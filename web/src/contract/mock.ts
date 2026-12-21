@@ -55,8 +55,9 @@ export const MOCK_TOKENS: TokenInfo[] = [
 ]
 
 const UNIT = 10_000_000n
-/** Plafond de cotisation : valeur provisoire, à aligner sur « Interface gelée » (PROGRESS.md) dès qu'Ibrahima la publie. */
-export const MAX_CONTRIBUTION = 1_000_000n * UNIT
+/** Plafond de cotisation du contrat : 10^15 unités de base (PROGRESS.md « Interface gelée »). */
+export const MAX_CONTRIBUTION = 1_000_000_000_000_000n
+const YEAR = 31_536_000
 export const toStroops = (n: number): bigint => BigInt(Math.round(n * 1e7))
 
 interface MemberState {
@@ -134,7 +135,7 @@ export class MockContract implements ContractClient, SimulatedControls {
   }
   private get(id: number): CircleState {
     const c = this.circles[id]
-    if (!c) throw new ContractError('NotFound', `Le cercle n°${id + 1} n'existe pas.`)
+    if (!c) throw new ContractError('CircleNotFound')
     return c
   }
   private view(c: CircleState): Circle {
@@ -142,7 +143,7 @@ export class MockContract implements ContractClient, SimulatedControls {
   }
   private member(c: CircleState, who: Address): MemberState {
     const m = c.members.find((x) => x.address === who)
-    if (!m) throw new ContractError('NotMember', "Ce compte n'est pas membre de ce cercle.")
+    if (!m) throw new ContractError('NotMember')
     return m
   }
   private guaranteeOf(c: CircleState) {
@@ -151,7 +152,7 @@ export class MockContract implements ContractClient, SimulatedControls {
   private take(token: Address, who: Address, amount: bigint) {
     const b = this.bal(token, who)
     if (b < amount)
-      throw new ContractError('InsufficientBalance', 'Solde insuffisant pour ce paiement.')
+      throw new ContractError('InsufficientBalance')
     this.setBal(token, who, b - amount)
   }
 
@@ -187,7 +188,7 @@ export class MockContract implements ContractClient, SimulatedControls {
     await this.latency()
     const c = this.get(id)
     if (c.status !== 'Active' || c.roundStart === null)
-      throw new ContractError('NotActive', "Ce cercle n'a pas de tour en cours.")
+      throw new ContractError('NotActive')
     return {
       round: c.round,
       beneficiary: c.order[c.round],
@@ -206,17 +207,12 @@ export class MockContract implements ContractClient, SimulatedControls {
     return this.tx(this.createSync(i))
   }
   private createSync(i: CreateCircleInput): number {
-    if (i.maxMembers < 3 || i.maxMembers > 12)
-      throw new ContractError('InvalidParams', 'Un cercle compte entre 3 et 12 membres.')
-    if (i.contribution <= 0n)
-      throw new ContractError('InvalidParams', 'La cotisation doit être positive.')
-    if (i.period < 60) throw new ContractError('InvalidParams', 'Un tour dure au moins 1 minute.')
-    if (i.contribution > MAX_CONTRIBUTION)
-      throw new ContractError('InvalidParams', `La cotisation dépasse le plafond autorisé (${MAX_CONTRIBUTION / UNIT} par tour).`)
-    if (i.guaranteeMult < 1)
-      throw new ContractError('InvalidParams', 'La caution minimale est de 1 × la cotisation.')
-    if (i.guaranteeMult < 0 || i.guaranteeMult > i.maxMembers - 1)
-      throw new ContractError('InvalidParams', 'Caution trop élevée pour ce nombre de membres.')
+    if (i.contribution <= 0n) throw new ContractError('InvalidAmount')
+    if (i.contribution > MAX_CONTRIBUTION) throw new ContractError('ContributionTooLarge')
+    if (i.maxMembers < 3 || i.maxMembers > 12) throw new ContractError('InvalidMembers')
+    if (i.period < 60 || i.period > YEAR || i.grace < 30 || i.grace > YEAR) throw new ContractError('InvalidPeriod')
+    if (i.guaranteeMult < 1) throw new ContractError('GuaranteeTooLow')
+    if (i.guaranteeMult > i.maxMembers - 1) throw new ContractError('InvalidGuarantee')
     const c: CircleState = {
       id: this.circles.length,
       creator: i.creator,
@@ -249,10 +245,10 @@ export class MockContract implements ContractClient, SimulatedControls {
   }
   private joinSync(id: number, who: Address) {
     const c = this.get(id)
-    if (c.status !== 'Open') throw new ContractError('NotOpen', "Ce cercle n'accepte plus de membres.")
-    if (c.members.length >= c.maxMembers) throw new ContractError('Full', 'Ce cercle est complet.')
+    if (c.status !== 'Open') throw new ContractError('NotOpen')
+    if (c.members.length >= c.maxMembers) throw new ContractError('CircleFull')
     if (c.members.some((m) => m.address === who))
-      throw new ContractError('AlreadyMember', 'Vous êtes déjà membre de ce cercle.')
+      throw new ContractError('AlreadyMember')
     this.take(c.token, who, this.guaranteeOf(c))
     c.members.push({ address: who, guarantee: this.guaranteeOf(c), defaults: 0, claimable: 0n })
     this.emit()
@@ -261,10 +257,10 @@ export class MockContract implements ContractClient, SimulatedControls {
   async leave(id: number, who: Address) {
     await this.latency()
     const c = this.get(id)
-    if (c.status !== 'Open') throw new ContractError('NotOpen', 'Le cercle a déjà démarré : on ne peut plus le quitter.')
+    if (c.status !== 'Open') throw new ContractError('NotOpen')
     const m = this.member(c, who)
     if (who === c.creator)
-      throw new ContractError('InvalidParams', "Le créateur n'écrit pas « quitter » : il annule le cercle.")
+      throw new ContractError('CreatorCannotLeave')
     m.claimable += m.guarantee
     c.members = c.members.filter((x) => x !== m)
     // la caution reste réclamable : on garde une trace hors liste
@@ -278,8 +274,8 @@ export class MockContract implements ContractClient, SimulatedControls {
   async cancel(id: number, who: Address) {
     await this.latency()
     const c = this.get(id)
-    if (who !== c.creator) throw new ContractError('NotCreator', "Seul le créateur peut annuler le cercle.")
-    if (c.status !== 'Open') throw new ContractError('NotOpen', 'Seul un cercle ouvert peut être annulé.')
+    if (who !== c.creator) throw new ContractError('NotCreator')
+    if (c.status !== 'Open') throw new ContractError('NotOpen')
     for (const m of c.members) {
       m.claimable += m.guarantee
       m.guarantee = 0n
@@ -297,9 +293,9 @@ export class MockContract implements ContractClient, SimulatedControls {
   private startSync(id: number, who: Address) {
     const c = this.get(id)
     this.member(c, who)
-    if (c.status !== 'Open') throw new ContractError('NotOpen', 'Ce cercle a déjà démarré.')
+    if (c.status !== 'Open') throw new ContractError('NotOpen')
     if (c.members.length < c.maxMembers)
-      throw new ContractError('NotFull', 'Le cercle doit être complet pour démarrer.')
+      throw new ContractError('CircleNotFull')
     const order = c.members.map((m) => m.address)
     c.order = order
     c.status = 'Active'
@@ -318,10 +314,10 @@ export class MockContract implements ContractClient, SimulatedControls {
     const c = this.get(id)
     this.member(c, who)
     if (c.status !== 'Active' || c.roundStart === null)
-      throw new ContractError('NotActive', "Ce cercle n'est pas en cours.")
-    if (c.paid.has(who)) throw new ContractError('AlreadyPaid', 'Vous avez déjà cotisé pour ce tour.')
+      throw new ContractError('NotActive')
+    if (c.paid.has(who)) throw new ContractError('AlreadyPaid')
     if (this.t() >= c.roundStart + c.period + c.grace)
-      throw new ContractError('WindowClosed', 'La fenêtre de paiement de ce tour est fermée.')
+      throw new ContractError('PaymentWindowClosed')
     this.take(c.token, who, c.contribution)
     c.paid.add(who)
     this.emit()
@@ -335,10 +331,10 @@ export class MockContract implements ContractClient, SimulatedControls {
   private settleSync(id: number) {
     const c = this.get(id)
     if (c.status !== 'Active' || c.roundStart === null)
-      throw new ContractError('NotActive', "Ce cercle n'est pas en cours.")
+      throw new ContractError('NotActive')
     const allPaid = c.paid.size === c.members.length
     if (!allPaid && this.t() < c.roundStart + c.period + c.grace)
-      throw new ContractError('TooEarly', "Le tour n'est pas terminé : il reste des cotisations attendues.")
+      throw new ContractError('RoundNotOver')
     let deficit = 0n
     for (const m of c.members) {
       if (c.paid.has(m.address)) continue
@@ -376,9 +372,9 @@ export class MockContract implements ContractClient, SimulatedControls {
     const m = c.members.find((x) => x.address === who)
     const orphan = this.orphans.find((o) => o.circle === id && o.m.address === who)
     const target = m ?? orphan?.m
-    if (!target) throw new ContractError('NotMember', "Ce compte n'est pas membre de ce cercle.")
+    if (!target) throw new ContractError('NotMember')
     const amount = target.claimable
-    if (amount <= 0n) throw new ContractError('NothingToClaim', "Rien à retirer pour l'instant.")
+    if (amount <= 0n) throw new ContractError('NothingToClaim')
     target.claimable = 0n // effets avant interaction
     this.setBal(c.token, who, this.bal(c.token, who) + amount)
     if (orphan && !m) this.orphans = this.orphans.filter((o) => o !== orphan)

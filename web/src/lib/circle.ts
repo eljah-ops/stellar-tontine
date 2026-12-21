@@ -17,7 +17,7 @@ export const STATUS_CLASS: Record<CircleStatus, string> = {
 export const circleName = (c: Pick<Circle, 'id'>) => `Cercle n°${c.id + 1}`
 
 export function tokenOf(tokens: TokenInfo[], address: string): TokenInfo {
-  return tokens.find((t) => t.address === address) ?? { address, symbol: '???', name: 'Jeton inconnu', isDemo: false }
+  return tokens.find((t) => t.address === address) ?? { address, symbol: `jeton ${address.slice(0, 4)}…${address.slice(-4)}`, name: 'Jeton non répertorié', isDemo: false }
 }
 
 export const money = (v: bigint, t: TokenInfo) => `${formatAmount(v)}\u00a0${t.symbol}`

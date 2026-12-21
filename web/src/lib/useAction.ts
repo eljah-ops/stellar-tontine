@@ -7,11 +7,11 @@ export function useAction() {
   const toast = useToast()
   const [pending, setPending] = useState<string | null>(null)
   const run = useCallback(
-    async <T,>(key: string, label: string, fn: () => Promise<{ hash: string; value: T; simulated: boolean }>) => {
+    async <T,>(key: string, label: string, fn: () => Promise<{ hash: string; value: T; simulated: boolean; explorerUrl?: string }>) => {
       setPending(key)
       try {
         const r = await fn()
-        toast.success(`${label}${r.simulated ? ' (simulé)' : ''}`, `tx ${r.hash.slice(0, 10)}…${r.hash.slice(-6)}`)
+        toast.success(`${label}${r.simulated ? ' (simulé)' : ''}`, `tx ${r.hash.slice(0, 10)}…${r.hash.slice(-6)}`, r.explorerUrl)
         return r.value
       } catch (e) {
         toast.failure(describeError(e))

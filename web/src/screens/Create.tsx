@@ -18,7 +18,7 @@ const PERIODS = [
   { v: 2_592_000, label: '30 jours' },
 ]
 const GRACES = [
-  { v: 0, label: 'Aucun' },
+  { v: 30, label: '30 secondes (minimum, démo)' },
   { v: 3600, label: '1 heure' },
   { v: 86_400, label: '1 jour' },
   { v: 259_200, label: '3 jours' },
@@ -75,7 +75,7 @@ export function Create() {
         guaranteeMult: safeMult,
         orderMode: 'Join',
       })
-      toast.success(`Cercle créé${r.simulated ? ' (simulé)' : ''}`, `tx ${r.hash.slice(0, 10)}…`)
+      toast.success(`Cercle créé${r.simulated ? ' (simulé)' : ''}`, `tx ${r.hash.slice(0, 10)}…${r.hash.slice(-6)}`, r.explorerUrl)
       navigate(`/cercle/${r.value}`)
     } catch (err) {
       toast.failure(describeError(err))

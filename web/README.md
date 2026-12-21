@@ -2,25 +2,41 @@
 
 Interface mobile-first de la tontine on-chain (Vite + React + TypeScript).
 
-> **État honnête : le contrat n'est pas encore branché.** Tout ce que l'interface affiche aujourd'hui vient d'un
-> **contrat simulé en mémoire** (`src/contract/mock.ts`). Aucune transaction n'est envoyée, aucun hash n'est
-> vérifiable on-chain, les données disparaissent au rechargement. L'interface l'indique en permanence (bandeau
-> « Mode simulé », mention « (simulé) » sur chaque action, outils de démonstration). Seule la connexion
-> d'un portefeuille (Stellar Wallets Kit) est réelle.
+> **Deux modes.** Par défaut (`VITE_CONTRACT_MODE=chain`) l'interface parle au **vrai contrat déployé sur le testnet
+> Stellar** (`deployments/testnet.json`) : chaque action est une transaction réelle, avec son hash et un lien vers
+> l'explorateur. Avec `VITE_CONTRACT_MODE=mock`, elle utilise un contrat **simulé en mémoire** (`src/contract/mock.ts`),
+> clairement annoncé dans l'interface (bandeau « Mode simulé »). Testnet uniquement : jetons sans valeur, contrat non audité.
 
 ## Lancer
 
 ```bash
 cd web
 npm ci
-npm run dev      # http://localhost:5173
+npm run dev      # http://localhost:5173 (contrat réel, testnet)
+VITE_CONTRACT_MODE=mock npm run dev   # contrat simulé, hors ligne
 npm run lint
 npm run build
 ```
 
 Node ≥ 22.12 (`.nvmrc` = 22, comme la CI). Développé et vérifié aussi avec Node 26.
 
-## Parcours à essayer (mode simulé)
+## Essayer sur le testnet
+
+1. **Connexion** : « Choisir un portefeuille Stellar » (Stellar Wallets Kit, réseau Testnet) **ou**, sans extension,
+   « Utiliser un compte de test local » : une clé jetable est générée dans le navigateur (sessionStorage, effacée à la
+   fermeture de l'onglet). **Ne jamais y mettre de vrais fonds** ; elle ne fonctionne que sur le testnet.
+2. **Préparer le compte** (carte en haut de page) : *Obtenir des XLM* (friendbot) → *Accepter DUSD* (ligne de confiance).
+3. **Recevoir du DUSD** : il n'y a pas de faucet. Un membre de l'équipe détenant la clé de l'émetteur (jamais dans le
+   dépôt) envoie du DUSD à votre adresse : `DUSD_ISSUER_SECRET=… npm run mint-dusd -- <votre adresse G…> 100`
+   (depuis la racine du dépôt). L'interface affiche la commande avec votre adresse.
+4. **Créer un cercle** (période minimale 60 s, délai de grâce minimal 30 s pour une démo rapide), **rejoindre** avec un
+   autre compte (autre onglet = autre compte local), **démarrer** quand il est plein, **cotiser**, **clôturer le tour**,
+   **retirer**. Toutes les échéances affichées viennent du contrat (`get_round_status`).
+
+Option de développement : `VITE_EXTRA_TOKEN="SYMBOLE:C…"` ajoute un jeton SAC de test à la liste (utile pour une recette
+sans DUSD).
+
+## Mode simulé : parcours à essayer
 
 1. **Connexion** : choisir un compte de démonstration (Awa, Moussa…) ou ouvrir un vrai portefeuille.
 2. **Accueil** : cercles en cours, ouvert, terminé, et un cas extrême (12 places, montant à 8 chiffres).
@@ -37,20 +53,26 @@ src/
 ├── contract/
 │   ├── types.ts     types du contrat (CADRAGE §4), montants en stroops (bigint)
 │   ├── client.ts    interface ContractClient — la seule chose que connaissent les écrans
-│   ├── mock.ts      implémentation SIMULÉE (mêmes règles que le contrat : défauts, caution, grâce, claim)
-│   └── index.tsx    fournisseur : point de branchement du vrai client
+│   ├── chain.ts     implémentation RÉELLE (bindings packages/tontine-client, signature par le portefeuille)
+│   ├── mock.ts      implémentation SIMULÉE (mêmes règles et mêmes erreurs que le contrat)
+│   └── index.tsx    fournisseur : choisit chain ou mock
 ├── wallet/          connexion (Stellar Wallets Kit chargé à la demande, ou compte de démo)
 ├── screens/         Home, Create, Detail
 ├── components/      Ring (anneau des membres), Shell, dialogues, toasts, états vide/erreur/chargement
 └── lib/             formats FR (montants, durées, pluriels), hooks de données, gestion d'erreurs
 ```
 
-### Brancher le vrai contrat
+### Bindings
 
-Implémenter `ContractClient` avec les bindings générés (`stellar contract bindings typescript`) puis le retourner
-dans `src/contract/index.tsx` quand `VITE_CONTRACT_MODE=chain`. Les écrans n'ont pas à changer. Points à traiter :
-signature via `StellarWalletsKit.signTransaction`, conversion des temps si le Protocole 30 impose des millisecondes
-(CADRAGE §4.3), `balanceOf` via le SAC, `now()` via le dernier ledger.
+`vite.config.ts` et `tsconfig.app.json` pointent `tontine-client` vers `../packages/tontine-client/src/index.ts`, avec le
+SDK installé dans `web/` : la CI (`npm ci` dans `web/`) n'a rien d'autre à construire. Après un changement du contrat,
+relancer `npm run bindings` à la racine et committer le nouveau `src/index.ts`.
+
+### Limites
+
+Les lectures passent par la simulation RPC (compte source public, jamais signé) ; l'horloge des compte à rebours est
+celle du navigateur, mais les échéances et fins de grâce affichées viennent toujours du contrat. Les 19 erreurs typées du
+contrat sont traduites dans `src/contract/types.ts`. Seul le jeton DUSD est proposé par défaut.
 
 ## Choix de design
 
