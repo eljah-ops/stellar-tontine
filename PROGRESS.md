@@ -19,7 +19,7 @@
 | 3 | Contrat Soroban + tests | Ibrahima | à valider (PR `feat/contrat-cercle`, voir journal 2026-12-21) | ☐ |
 | 4 | Interface web | Sofia | à valider par les superviseurs (PR `feat/ui-cercle`, contrat simulé : voir journal) | ☐ |
 | 5 | Déploiement testnet + intégration | Ibrahima + Sofia | à faire | ☐ |
-| 6 | Contrôle qualité, README, vidéo optionnelle | Shérif QA | à faire | ☐ |
+| 6 | Contrôle qualité, README, vidéo optionnelle | Shérif QA | en cours (revue du contrat faite : REFUS, voir docs/QA-contrat.md) | ☐ |
 | 7 | Soumission DoraHacks | Superviseurs | à faire | ☐ |
 
 ## Journal
@@ -102,3 +102,4 @@ Les types `Address` sont des adresses Stellar (G… ou C…). Montants `i128` en
 | 19 | `ContributionTooLarge` | Cotisation supérieure au plafond de 10^15 unités de base |
 
 Une signature manquante ou fausse n'est pas un code d'erreur du contrat : l'échec est une erreur d'autorisation de l'hôte (la simulation échoue). Événements (topics = nom + `circle_id`) : `circle_created`, `joined`, `left`, `cancelled`, `started`, `contributed`, `defaulted`, `round_settled`, `claimed`, `completed`.
+- 2026-12-21 : Shérif QA — revue 1 du contrat (base `410c7f5`) : REFUS (I-1, I-2, M-1). **Revue 2 (base `3860d94`) : PASS du contrat**, rapport `docs/QA-contrat.md`. I-2, M-1, M-2 corrigés et prouvés ; I-1 atténué par la caution minimale (perte maximale d'un fuyard servi en premier = `(n−2)·C`, formule générale `(n−1−p−g)·C`, à reprendre dans le README et l'interface). Hash du Wasm déployé = hash de la compilation locale ; les 24 transactions testnet citées existent et sont réussies. 17 tests adversariaux (`test_adversarial.rs`), `fmt`, `clippy`, `test` (45), build Wasm verts. Réserves : documenter la limite I-1, les risques d'émetteur de jeton et le démarrage par n'importe quel membre (M-5). Étape 6 : QA du contrat faite, reste README, recette et soumission.
