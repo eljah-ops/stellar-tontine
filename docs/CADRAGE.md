@@ -1,6 +1,41 @@
 # CADRAGE — Tontine on-chain sur Stellar/Soroban
 
-> Auteur : Shérif (cadrage/architecture) · Date : 21 décembre 2026 · Statut : **à valider par les superviseurs** (Eljah, Mohamed Bakhoum)
+> Auteur : Shérif (cadrage/architecture) · Date : 21 décembre 2026 · Statut : **document de cadrage initial, aligné sur la réalité du code le 21/12 (voir l'encart ci-dessous)**
+
+> ### Mise à jour — écarts entre ce cadrage et le produit livré
+> Le détail chronologique est dans [`PROGRESS.md`](../PROGRESS.md) ; l'état du code fait foi en cas de doute (`contracts/tontine/`, `deployments/testnet.json`).
+>
+> **Décisions prises (tranchées, appliquées dans le code)**
+> | Sujet | Cadrage initial | Réalité livrée |
+> |---|---|---|
+> | SDK | `soroban-sdk` 30.0.0 | **30.1.0** (CLI 30.1.0) ; Wasm accepté par le testnet, pas de repli nécessaire |
+> | Ordre des bénéficiaires | `Join` ou `Random` | **`Join` seul** : `Random` supprimé (l'enum `OrderMode` garde la seule valeur `Join = 0`) |
+> | Démarrage | « plein ou ≥ minimum » | **cercle plein obligatoire**, pas de minimum configurable |
+> | Tour suivant | non précisé | démarre **à l'instant du `settle_round`** (échéance suivante = règlement + `period`) |
+> | Durées | `period` ≥ 60 s « en dev » | `period` **60 s à 365 j**, `grace` **30 s à 365 j** (fenêtre de paiement ≥ 90 s) |
+> | Caution | `guarantee_mult` ∈ [0, n−1] | **`guarantee_mult` ∈ [1, n−1]** (caution minimale d'une cotisation, erreur `GuaranteeTooLow`) |
+> | Cotisation | `> 0` | **1 à 10^15** unités de base (erreur `ContributionTooLarge`) ; cumuls en `checked_*` |
+> | Erreurs | non chiffrées | **19 erreurs typées**, 10 événements |
+> | Lecture | `RoundStatus` sans fin de grâce | `RoundStatus` expose `deadline` **et `grace_end`** ; `Circle` expose `deficit` ; ajout de `extend_ttl` (sans permission) |
+> | Fin de cycle | — | `get_round_status` renvoie `NotActive` une fois le cercle terminé : lire `get_circle` |
+> | Jetons de l'interface | USDC + DUSD | **XLM natif (présélectionné, aucune ligne de confiance)** + DUSD ; le vrai USDC testnet n'est pas dans la liste et son cycle reste **à exécuter à la main** (`docs/USDC-TESTNET.md`) |
+> | Démo scriptée | `DUSD` partagé | `npm run demo` crée à chaque exécution **son propre DUSD jetable** (la clé de l'émetteur permanent n'est pas dans le dépôt) |
+> | Interface | FR, passkey en stretch | Vite + React + TypeScript + Stellar Wallets Kit **3.0.0-beta.1**, **compte de test local jetable**, **FR/EN**, invitation WhatsApp (`wa.me`), QR code, PWA minimale. **Passkey / frais sponsorisés : non réalisés** (feuille de route) |
+> | Dépôt | `scripts/setup-testnet.mjs`, `deploy.mjs`, `docs/DEPLOYMENTS.md`, `SECURITY.md` | non créés tels quels : `scripts/{chain,demo,gen-bindings,mint-dusd}.mjs`, `deployments/testnet.json`, `packages/tontine-client/` ; les preuves sont dans `PROGRESS.md` et `docs/` |
+>
+> **Questions du §13 : état**
+> | # | Question | État |
+> |---|---|---|
+> | 1 | Installation Rust/VS Build Tools/CLI | **Tranché** (accord donné, installé : Rust 1.100.1, CLI 30.1.0) |
+> | 2 | Go/no-go passkey | **Tranché de fait : non livré**, présenté comme feuille de route |
+> | 3 | DUSD + cycle USDC réel | DUSD **fait** ; cycle USDC réel **ouvert** (à exécuter par Eljah et Mohamed) |
+> | 4 | Licence / compte GitHub | Licence **MIT tranchée** ; dépôt `eljah-ops/stellar-tontine` **encore privé** : à passer en public (ouvert) |
+> | 5 | Payee et éligibilité | **Ouvert** (à désigner avant la soumission) |
+> | 6 | Nom du produit / langue du README | **Tranché** : produit **Cercle**, README **en anglais** (résumé français) |
+> | 7 | Qui soumet / vidéo | **Ouvert** |
+> | 8 | Node 26 vs 22 | **Ouvert** : Node ≥ 22.12 exigé et utilisé en CI ; Node 22 non testé en local, développé aussi avec Node 26 |
+>
+> Les sections ci-dessous gardent leur rédaction initiale ; les passages périmés sont annotés « *(périmé : …)* ».
 > Hackathon : *Stellar Hacks: Full Orbit* (DoraHacks, sponsor SDF) · Deadline **29/12/2026 20:00 UTC** (= 20:00 à Dakar, même fuseau) · cible de rendu : **28/12**.
 
 Légende de fiabilité : ✅ vérifié ce jour dans une source officielle · ⚠️ incertain / à vérifier par l'agent concerné · 💡 recommandation de Shérif.
@@ -60,7 +95,7 @@ Idées vues dans la liste officielle et **volontairement écartées** : adresses
 | US1 | Organisateur | créer un cercle (token, cotisation, nb de membres 3–12, période, délai de grâce, caution, mode d'ordre) | `create_circle` renvoie un id ; visible dans l'UI avec un lien d'invitation |
 | US2 | Membre | rejoindre un cercle ouvert en déposant la caution | solde du contrat augmenté ; événement `joined` |
 | US3 | Membre | me retirer tant que le cercle n'a pas démarré | caution remboursée (via `claim`) |
-| US4 | Organisateur/membre | démarrer le cercle quand il est plein (ou ≥ minimum décidé à la création) | ordre de bénéficiaires figé, tour 1 ouvert, échéance fixée |
+| US4 | Organisateur/membre | démarrer le cercle quand il est plein *(périmé : pas de minimum configurable, cercle plein obligatoire)* | ordre de bénéficiaires figé, tour 1 ouvert, échéance fixée |
 | US5 | Membre | cotiser pour le tour en cours | transfert token membre → contrat ; état « payé » ; rejet si déjà payé ou hors fenêtre |
 | US6 | Quiconque | clôturer un tour (après échéance + grâce, ou dès que tous ont payé) | défauts détectés, caution prélevée si besoin, cagnotte attribuée au bénéficiaire |
 | US7 | Bénéficiaire | retirer ma cagnotte (et ma caution à la fin) | `claim` transfère le montant dû ; pas de double retrait |
@@ -93,7 +128,7 @@ Cercle : Open → Active → Completed
 Tour (round) : 0..n-1 ; chaque tour a un début, une échéance (début + période), une fin de grâce (échéance + grâce)
 Membre : joined | guarantee_balance | defaults (u32) | claimable (i128)
 ```
-Constantes : 3 ≤ `max_members` ≤ 12 (boucles bornées → coût de ressources prévisible ⚠️ à valider par simulation), `contribution > 0`, `period` ≥ 60 s en dev (démo rapide), `guarantee_mult` ∈ [0, max_members − 1].
+Constantes : 3 ≤ `max_members` ≤ 12 (boucles bornées → coût de ressources prévisible ⚠️ à valider par simulation), `contribution > 0`, `period` ≥ 60 s en dev (démo rapide), `guarantee_mult` ∈ [0, max_members − 1]. *(périmé : livré = cotisation 1 à 10^15, `period` 60 s à 365 j, `grace` 30 s à 365 j, `guarantee_mult` ∈ [1, max_members − 1] ; budget de `settle_round` à 12 membres accepté par le testnet.)*
 
 ### 4.3 Interface (⚠️ à geler **le 22/12 midi** : Sofia code contre cette liste)
 
@@ -109,11 +144,11 @@ Constantes : 3 ≤ `max_members` ≤ 12 (boucles bornées → coût de ressource
 | `claim(circle_id, member) -> i128` | member | transfère `claimable` au membre, remet à zéro **avant** le transfert |
 | Lectures : `get_circle`, `get_members`, `get_member(circle_id, member)`, `get_round_status(circle_id) -> {round, beneficiary, deadline, paid: Vec<(Address,bool)>}`, `circle_count` | — | — |
 
-Unités : les actifs Stellar classiques ont **7 décimales** (1 USDC = 10 000 000 stroops) ✅ (comportement connu ; 💡 Ibrahima le confirme en test avec le SAC). Temps : le contrat compare `env.ledger().timestamp()` à des champs `u64`. ⚠️ **Le Protocole 30 introduit des « timestamps en millisecondes »** (page Resources) : Ibrahima doit vérifier dans la doc `soroban-sdk` 30.x si `timestamp()` reste en **secondes** ou s'il existe une nouvelle API, et adapter `period`/`grace` en conséquence (une seule fonction utilitaire `now()` dans le contrat pour isoler ce risque).
+Unités : les actifs Stellar classiques ont **7 décimales** (1 USDC = 10 000 000 stroops) ✅ (comportement connu ; 💡 Ibrahima le confirme en test avec le SAC). Temps : le contrat compare `env.ledger().timestamp()` à des champs `u64`. ⚠️ **Le Protocole 30 introduit des « timestamps en millisecondes »** (page Resources) : Ibrahima doit vérifier dans la doc `soroban-sdk` 30.x si `timestamp()` reste en **secondes** ou s'il existe une nouvelle API, et adapter `period`/`grace` en conséquence (une seule fonction utilitaire `now()` dans le contrat pour isoler ce risque). *(Levé : `timestamp()` reste en **secondes** ; les millisecondes ne concernent que le consensus. Voir `PROGRESS.md`.)*
 
 ### 4.4 Ordre des bénéficiaires (`OrderMode`)
 - `Join` (défaut) : ordre d'arrivée dans le cercle. Déterministe, vérifiable, aucune surprise ; l'organisateur peut convenir hors-chaîne de l'ordre en le faisant rejoindre dans cet ordre.
-- `Random` : mélange au `start()` via le PRNG de l'environnement (`env.prng()`). ⚠️ **Non résistant à la manipulation** (un appelant peut simuler puis choisir quand soumettre ; le PRNG n'est pas fait pour des enjeux élevés). À documenter dans le README comme « tirage équitable pour amis, pas pour de gros enjeux ». Si le temps manque : **supprimer `Random`** (ne livrer que `Join`) — plutôt que livrer un tirage mal testé.
+- ~~`Random`~~ *(**supprimé** : décision des superviseurs, l'aléa on-chain est manipulable ; ne reste que `Join`)* : mélange au `start()` via le PRNG de l'environnement (`env.prng()`). ⚠️ **Non résistant à la manipulation** (un appelant peut simuler puis choisir quand soumettre ; le PRNG n'est pas fait pour des enjeux élevés). À documenter dans le README comme « tirage équitable pour amis, pas pour de gros enjeux ». Si le temps manque : **supprimer `Random`** (ne livrer que `Join`) — plutôt que livrer un tirage mal testé.
 
 ### 4.5 Règles de cotisation et gestion des défauts
 1. À chaque tour, **chaque membre (y compris le bénéficiaire) verse `contribution`** → cagnotte théorique = `n × contribution`.
@@ -125,7 +160,7 @@ Unités : les actifs Stellar classiques ont **7 décimales** (1 USDC = 10 000 00
 5. À la clôture du dernier tour : toute caution restante est créditée en `claimable` du membre.
 6. **Pull-payments** : le bénéficiaire doit appeler `claim` (le contrat ne « pousse » pas les fonds). 💡 Raison : si on poussait un transfert vers un compte G sans trustline USDC, le transfert échouerait et **bloquerait tout le cercle** ; avec `claim`, seul le membre fautif est touché.
 
-**Limite honnête (à écrire dans le README).** Un membre déjà servi qui arrête de cotiser ne peut être contraint : la caution ne couvre que `guarantee_mult` tours. Seule une caution de `n − 1 − position` cotisations rendrait le risque nul, ce qui détruit l'intérêt pour les premiers servis. Compromis retenu : caution **paramétrable** + **compteur de défauts public** pour que les groupes choisissent leurs membres en connaissance de cause. Le contrat **réduit** le risque, il ne l'élimine pas.
+**Limite honnête (à écrire dans le README).** Un membre déjà servi qui arrête de cotiser ne peut être contraint : la caution ne couvre que `guarantee_mult` tours. Seule une caution de `n − 1 − position` cotisations rendrait le risque nul, ce qui détruit l'intérêt pour les premiers servis. *(Chiffré par la QA du contrat : avec la caution minimale d'une cotisation, la perte non couverte d'un fuyard servi en premier peut atteindre `(n − 2)` cotisations ; formule générale `(n − 1 − p − g)·C`. Écrit dans le README.)* Compromis retenu : caution **paramétrable** + **compteur de défauts public** pour que les groupes choisissent leurs membres en connaissance de cause. Le contrat **réduit** le risque, il ne l'élimine pas.
 
 ### 4.6 Événements (indexables)
 `circle_created`, `joined`, `left`, `cancelled`, `started{order}`, `contributed{round, member, amount}`, `defaulted{round, member, covered}`, `round_settled{round, beneficiary, pot}`, `claimed{member, amount}`, `completed`. Utiliser le mécanisme d'événements typés du SDK courant (⚠️ vérifier la syntaxe `#[contractevent]` dans la doc 30.x).
@@ -135,7 +170,7 @@ Unités : les actifs Stellar classiques ont **7 décimales** (1 USDC = 10 000 00
 - **Checks-effects-interactions** : mettre à jour l'état *avant* tout transfert (surtout `claim`).
 - Arithmétique `i128` vérifiée (`overflow-checks = true` en release, `checked_*`), pas de `unwrap()` non justifié ; erreurs typées (`#[contracterror]`).
 - Le token est fourni par le créateur : un faux token peut mentir. L'UI limite la liste à USDC Circle testnet + jeton de démo ; le README l'explique. 🔒 Ne pas supposer que n'importe quel token SEP-41 est sûr.
-- Pas de dépendance à `Random` pour de la sécurité (voir §4.4).
+- ~~Pas de dépendance à `Random` pour de la sécurité~~ *(sans objet : `Random` supprimé, voir §4.4)*.
 - **TTL du stockage** : étendre le TTL des entrées persistantes du cercle à chaque écriture (sinon archivage) ; tester avec avancement de ledger.
 - Tests de propriété/invariants : « solde du contrat pour un token = somme des soldes dus (`claimable` + cautions + cotisations du tour en cours) » ; voir doc fuzzing (lien §11).
 - Disclaimers : **non audité, testnet uniquement**.
@@ -146,7 +181,7 @@ Unités : les actifs Stellar classiques ont **7 décimales** (1 USDC = 10 000 00
 
 | Couche | Choix | Justification |
 |---|---|---|
-| Contrat | **Rust + `soroban-sdk` 30.0.0** (épinglé), CLI Stellar **30.0.1** | ✅ Testnet **et** mainnet tournent le Protocole 30 « Bell » (page *Software versions* et *Resources*). Un contrat compilé avec un SDK plus récent que le protocole du réseau est refusé ; la page Resources recommande SDK 30.0.0. ⚠️ crates.io montre aussi **30.1.0 publié le 18/12/2026** : plus récent que ce que la page de versions recommande → 💡 rester sur **30.0.0** sauf besoin avéré, et vérifier que `stellar-cli` de version majeure ≥ 30 est utilisé (exigence ✅ de la doc) |
+| Contrat | **Rust + `soroban-sdk` 30.0.0** (épinglé), CLI Stellar **30.0.1** *(périmé : **30.1.0 retenu** pour le SDK et la CLI, accepté par le testnet)* | ✅ Testnet **et** mainnet tournent le Protocole 30 « Bell » (page *Software versions* et *Resources*). Un contrat compilé avec un SDK plus récent que le protocole du réseau est refusé ; la page Resources recommande SDK 30.0.0. ⚠️ crates.io montre aussi **30.1.0 publié le 18/12/2026** : plus récent que ce que la page de versions recommande → 💡 rester sur **30.0.0** sauf besoin avéré, et vérifier que `stellar-cli` de version majeure ≥ 30 est utilisé (exigence ✅ de la doc) |
 | Build | `stellar contract build` → cible `wasm32v1-none` | ✅ doc officielle (Rust ≥ 1.91 requis) |
 | Tests contrat | `cargo test` + `soroban-sdk` testutils (`Env::default()`, `mock_all_auths`, actif Stellar de test) | standard ; notation « qualité du code » |
 | Frontend | **Vite + React + TypeScript** (SPA), `@stellar/stellar-sdk` **17.4.0**, client TS **généré** par `stellar contract bindings typescript` ⚠️ (commande à confirmer dans la doc CLI 30) | léger, mobile-first, aucun serveur. Node ≥ 22.12 exigé ✅ ; la machine a Node **v26.13.0** ⚠️ (plus récent que ce qui est documenté) → tester tôt ; fallback : Node 22 LTS |
@@ -170,13 +205,13 @@ Unités : les actifs Stellar classiques ont **7 décimales** (1 USDC = 10 000 00
 ```
 stellar-tontine/
 ├── README.md                  # quoi / pour qui / comment lancer / limites honnêtes / IDs & hashes testnet
-├── LICENSE                    # 💡 MIT ou Apache-2.0 (décision superviseurs)
+├── LICENSE                    # MIT (tranché)
 ├── PROGRESS.md
 ├── docs/
 │   ├── CADRAGE.md             # ce document
 │   ├── DEPLOYMENTS.md         # IDs de contrat, hashes de tx (démo scriptée + cycle USDC réel), dates
 │   └── SECURITY.md            # modèle de menace, limites, non-audité
-├── Cargo.toml                 # workspace Rust (soroban-sdk épinglé 30.0.0)
+├── Cargo.toml                 # workspace Rust (soroban-sdk 30.1.0, Cargo.lock commité)
 ├── contracts/
 │   └── tontine/
 │       ├── Cargo.toml
@@ -249,7 +284,7 @@ Rôles : **Ibrahima** = contrat + scripts on-chain · **Sofia** = interface · *
 
 ## 10. Checklist de soumission (J8)
 - [ ] Dépôt public, créé pendant le hackathon, aucun secret (scanner l'historique)
-- [ ] README : quoi / pour qui / comment lancer / limites honnêtes (non audité, testnet, `Random` non sûr, défaut post-versement) / IDs de contrat / hashes
+- [ ] README : quoi / pour qui / comment lancer / limites honnêtes (non audité, testnet, défaut post-versement ; *`Random` supprimé*) / IDs de contrat / hashes
 - [ ] `docs/DEPLOYMENTS.md` : contrat, tokens, hashes de la démo et du cycle USDC réel
 - [ ] `npm run demo` réussi depuis un clone propre
 - [ ] CI verte
@@ -262,7 +297,7 @@ Rôles : **Ibrahima** = contrat + scripts on-chain · **Sofia** = interface · *
 | Risque | Proba | Impact | Parade / plan B |
 |---|---|---|---|
 | Install Rust/MSVC lente ou échoue sur Windows | moyenne | **bloque tout** | Démarrer J1 matin ; plan B Docker/WSL2 ; garder la CLI par winget |
-| Incompatibilité SDK/CLI/protocole (30.0.0 vs 30.1.0, upload refusé) | faible-moyenne | élevé | Épingler 30.0.0 + CLI 30.0.1 ; test de déploiement « hello » en J1 |
+| Incompatibilité SDK/CLI/protocole (30.0.0 vs 30.1.0, upload refusé) | faible-moyenne | élevé | Épingler 30.0.0 + CLI 30.0.1 ; test de déploiement « hello » en J1 *(**levé** : SDK 30.1.0 accepté par le testnet)* |
 | API de temps du P30 (ms vs s) mal gérée | moyenne | moyen (tours trop courts/longs) | Fonction `now()` isolée + test avec `ledger().set_timestamp` + essai testnet J3 |
 | Faucet USDC limitée (10/24 h/adresse) / Friendbot rate-limité | moyenne | moyen | Jeton DUSD pour la démo ; faucet dès J3 ; plusieurs adresses ; cotisation de 0,5–1 USDC |
 | Wallet navigateur non disponible/instable pour les juges | moyenne | moyen | La démo `npm run demo` ne nécessite **aucun** wallet ; UI = bonus lisible |
@@ -274,7 +309,7 @@ Rôles : **Ibrahima** = contrat + scripts on-chain · **Sofia** = interface · *
 | Coordination 3 agents / conflits de fichiers | moyenne | moyen | Dossiers séparés (`contracts/`, `web/`, `scripts/`+`docs/`), branche par agent, interface gelée J2 |
 | Éligibilité / paiement (Didit, W-8BEN, un payee) | — | financier | Décisions des superviseurs **dès J1**, hors travail technique |
 
-**Plan B global** (si le contrat n'est pas stable le 26/12) : réduire à `Join` seul, sans `Random`, caution fixe 1 cotisation, 3 membres max ; supprimer toute fonctionnalité stretch ; livrer la démo scriptée + README honnête.
+**Plan B global** (si le contrat n'est pas stable le 26/12) : réduire à `Join` seul, sans `Random` *(déjà appliqué)*, caution fixe 1 cotisation, 3 membres max ; supprimer toute fonctionnalité stretch ; livrer la démo scriptée + README honnête.
 
 ---
 
@@ -312,6 +347,8 @@ Rôles : **Ibrahima** = contrat + scripts on-chain · **Sofia** = interface · *
 ---
 
 ## 13. Questions ouvertes pour les superviseurs
+*(Liste initiale du 21/12. L'état de chaque question est dans l'encart en tête de document : restent ouvertes la 3 (cycle USDC réel), la 4 (dépôt à rendre public), la 5 (payee), la 7 (soumission, vidéo) et la 8 (Node 22).)*
+
 1. **Accord d'installation** de Rust + Visual Studio Build Tools (plusieurs Go) + Stellar CLI via winget — go ?
 2. **Stretch passkey** : acceptez-vous le principe d'un go/no-go le 25/12 midi (sinon feuille de route seulement) ?
 3. **Jeton** : OK pour « DUSD » en démo scriptée + un cycle manuel USDC réel que vous exécutez (faucet Circle, 10 USDC/24 h/adresse) ?
