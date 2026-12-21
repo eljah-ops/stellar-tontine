@@ -101,7 +101,7 @@ docs/                   design (CADRAGE), QA reports, USDC procedure
 - **The token is chosen by the circle creator.** A fake token can lie, and an issued asset such as USDC lets its issuer freeze or claw back funds.
 - **Round start.** The next round starts when the previous one is settled (not at the theoretical deadline), so settling early moves the calendar forward. Any member can start a full circle.
 - No random ordering (removed on purpose: on-chain randomness can be gamed). Order is joining order.
-- Soroban `settle_round` with 12 defaults was accepted by testnet; exact resource cost was only measured natively.
+- **Resource use is measured on the network, not only natively.** On testnet (protocol 30), `settle_round` in a 12-member circle uses at most about 3.3 M instructions out of 400 M allowed (0.82 %), 16 ledger entries read and 13 written (limits: 200 each), 4,168 bytes written (limit 132,096) and about 0.003 XLM in fees; 12 members is safe with a very large margin. Creating a circle costs about 2.25 XLM and each join about 0.8 XLM, almost entirely storage rent for a 180-day TTL (free on testnet). Memory is not reported by the RPC (host test: about 0.4 MB). Details and commands: [`docs/MESURES.md`](docs/MESURES.md).
 - The contract has been reviewed adversarially (see [`docs/QA-contrat.md`](docs/QA-contrat.md)) but not by an external auditor.
 - Real wallets and phones have only been lightly tested: the QR code, the WhatsApp invitation link and the PWA were checked in a desktop browser, not on a physical phone, and the Stellar Wallets Kit connection was not tried with a real wallet (the throwaway local account was).
 - No passkey / sponsored-fee onboarding yet (roadmap).
