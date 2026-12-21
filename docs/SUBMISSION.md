@@ -15,18 +15,18 @@ Cercle brings the tontine (rotating savings circle), a core savings tool in West
 
 **Description longue (EN)**
 
-*Problem.* Tontines move billions of dollars a year across Africa and its diaspora, but they depend on one trusted person holding the cash. When the organiser disappears, or members stop paying after being served, the group loses money and trust.
+*Problem.* Tontines are a very common way to save together in West Africa and its diaspora, but they depend on one trusted person holding the cash. When the organiser disappears, or members stop paying after being served, the group loses money and trust. (We do not quote a market-size figure: we found no reliable national statistic on tontine participation.)
 
 *What we built during the hackathon.*
 - A multi-circle Soroban contract (Rust): create / join / leave / cancel / start / contribute / settle_round (permissionless) / claim / extend_ttl, 10 events, 19 typed errors, storage TTL handled. Guarantees cover defaults automatically; a public default counter makes reliability visible. Funds are conserved at every step (checked by tests).
 - 45 unit and adversarial tests, plus an independent adversarial review (`docs/QA-contrat.md`) that found and led to fixes for a griefing path (1-second rounds), a zero-guarantee exit scam, and an overflow edge case.
-- A mobile-first web app (React + TypeScript + Stellar Wallets Kit) wired to the real testnet contract, with transaction hashes and explorer links, French UI (English and WhatsApp invitation links in progress: confirm before submitting), and a throwaway local test account so anyone can try it without an extension.
+- A mobile-first web app (React + TypeScript + Stellar Wallets Kit) wired to the real testnet contract, with transaction hashes and explorer links, a French and English interface (FR/EN switch), an invitation flow (WhatsApp `wa.me` link, copyable link and in-browser QR code), a guided tour, a minimal installable PWA, and a throwaway local test account so anyone can try it without a wallet extension. Native XLM is the default token (no trustline needed; the friendbot funds it); the DUSD demo token is optional. The invitation features were verified in a desktop browser only: the QR code was not scanned and WhatsApp was not opened from a physical phone.
 - A scripted end-to-end demo (`npm run demo`) that runs a real 3-member circle on testnet, including a deliberate default covered by its guarantee, and prints every transaction.
-- TypeScript bindings, a demo token (DUSD), CI on every pull request, and a documented manual cycle with the real testnet USDC.
+- TypeScript bindings, a demo token (DUSD), CI on every pull request, and a documented procedure for a manual cycle with the real testnet USDC (`docs/USDC-TESTNET.md`; **not executed yet**, see the checklist).
 
 *Why Stellar.* Cheap, fast stablecoin payments and Soroban's auth model make a permissionless, low-fee savings protocol practical for small recurring amounts. Settlement of a full 12-member round with 12 defaults was accepted on testnet.
 
-*Honest limits.* Testnet prototype, not audited. Public circles; the minimum guarantee (1x contribution) bounds but does not remove the loss from a member who is served early and stops paying. The token is chosen by the circle creator. Details in the README.
+*Honest limits.* Testnet prototype, not audited. Public circles; the minimum guarantee (1x contribution) bounds but does not remove the loss from a member who is served early and stops paying (up to about n − 2 contributions, around 10 in a 12-member circle). The token is chosen by the circle creator. Not tested with a real browser wallet or on a physical phone. Details in the README.
 
 *What's next.* Invite-only circles, an on-chain reliability score reusable by other apps, local on/off-ramps (mobile money anchors via SEP-24), passkey smart accounts with sponsored fees.
 
@@ -43,7 +43,9 @@ Cercle brings the tontine (rotating savings circle), a core savings tool in West
 | Clôture d'un tour avec défaut couvert | `24299ec24004275f15c9f1cd7574224950847cba67071572a0e082b721ca5fb8` |
 | Retrait de la cagnotte (claim) | `a29dc36f142f6dc77eca554921102e6d21f997bd4dc7770fe45af805b3ab91fe` |
 | Tour à 12 défauts (pire cas) | `894ade16705b7e44e611c15b0b2d77847f75d02842387cfe98598ba2cdbb55ec` |
-| Démo en ligne | à ajouter si l'interface est hébergée (nécessite un dépôt public pour GitHub Pages) |
+| Cycle complet depuis l'interface réelle (QA finale, 3 comptes locaux, XLM, 1 défaut couvert) | 18 transactions, voir `docs/QA-final.md` §6, par exemple création `49c3e074fb57145b4fa8bf7865dcf355166576fc0913597c423cb571a320ba5b`, clôture avec défaut `ab3f7f7f0ecce53d1c154a4d3d599339964bc27f5d844899f65d3ed0062ccafd`, retrait `59c3eed1cdff4899b605be5bbd9b7c30d93b57b59c127bfda05545622cbbb0bd` |
+| Démo scriptée complète | `npm run demo` : 25 transactions réelles à chaque exécution (hashes affichés en fin de commande) |
+| Démo en ligne | non hébergée à ce jour (hébergement statique possible une fois le dépôt public) ; sinon `cd web && npm ci && npm run dev` |
 | Vidéo | optionnelle, script ci-dessous |
 
 Lien de transaction : `https://stellar.expert/explorer/testnet/tx/<hash>`.
@@ -52,29 +54,47 @@ Lien de transaction : `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
 | Critère | Points | Ce que Cercle montre |
 |---|---|---|
-| Produit qui marche | 30 | Contrat déployé, `npm run demo` (25 transactions réelles), interface sur le vrai contrat, CI verte, instructions de lancement dans le README |
+| Produit qui marche | 30 | Contrat déployé, `npm run demo` (25 transactions réelles, rejoué à froid en 4 min par la QA), interface sur le vrai contrat avec un cycle complet rejoué (18 transactions), CI verte, instructions de lancement dans le README |
 | Innovation pour Stellar | 25 | Tontine à caution avec couverture automatique des défauts et compteur public, tour permissionless, retrait par le bénéficiaire |
-| Adéquation marché | 25 | Usage ancré (tontines en Afrique de l'Ouest), partage par WhatsApp (à confirmer une fois livré), interface mobile en français, limites assumées |
+| Adéquation marché | 25 | Usage ancré (tontines en Afrique de l'Ouest), invitation par lien WhatsApp / lien copiable / QR code (livrée, non testée sur téléphone physique), interface mobile FR/EN, XLM utilisable sans ligne de confiance, limites chiffrées et assumées |
 | Qualité du code | 20 | 45 tests dont revue adversariale, bindings générés, règles Git, CI, historique propre, README honnête |
 
-## 4. Script vidéo (90 secondes, optionnel mais recommandé)
+## 4. Captures d'écran et vidéo
+
+**Captures déjà dans le dépôt** (`docs/screens/`, prises sur l'interface réelle, référencées par le README) :
+
+| Fichier | Contenu |
+|---|---|
+| `mobile-invitation.jpg` | page d'invitation d'un visiteur sans compte (375 px) |
+| `mobile-partage-qr.jpg` | dialogue « Inviter » : WhatsApp, lien, QR code |
+| `mobile-accueil-preuve-onchain.jpg` | accueil, compteur de cercles lu sur le contrat, lien explorateur |
+| `mobile-visite-guidee.jpg` | visite guidée d'un cercle fictif |
+| `desktop-accueil.jpg` | accueil bureau |
+| `desktop-invitation-en.jpg` | invitation en anglais (bureau) |
+
+**À ajouter avant l'envoi (non faites)** : une capture de l'écran de détail d'un cercle en cours (tour, bénéficiaire, qui a payé, compteur de défauts), une capture d'un hash sur l'explorateur Stellar Expert, et une capture du terminal à la fin de `npm run demo`. Les captures actuelles ne montrent pas le détail d'un cercle ni un défaut couvert.
+
+**Vidéo** : optionnelle, **non tournée**. Utiliser le script ci-dessous ; durée 90 s maximum.
+
+## 5. Script vidéo (90 secondes, optionnel mais recommandé)
 
 1. **0–10 s, le problème.** « Une tontine repose sur une seule personne qui garde l'argent. Si elle disparaît, tout le groupe perd. »
 2. **10–25 s, l'idée.** Écran d'accueil de Cercle : « Cercle remplace le trésorier par un contrat Soroban. »
-3. **25–55 s, démo mobile.** Créer un cercle (3 membres, 60 s), partager le lien par WhatsApp, un membre rejoint, cotise ; montrer le hash et l'explorateur.
+3. **25–55 s, démo mobile.** Créer un cercle en XLM (3 membres, tour de 60 s, grâce 30 s), ouvrir le dialogue « Inviter » (lien WhatsApp, lien, QR), un second compte rejoint depuis le lien, cotise ; montrer le hash et l'explorateur. *(Tourner la scène WhatsApp/QR sur un vrai téléphone : c'est la seule fois où elle sera réellement testée.)*
 4. **55–75 s, le défaut.** Un membre ne paie pas : clôture du tour, la caution couvre, le compteur de défauts passe à 1, le bénéficiaire retire sa cagnotte.
 5. **75–90 s, la preuve et la suite.** Terminal avec `npm run demo` (25 transactions), l'ID du contrat, « testnet, non audité » ; ouverture : cercles privés, score de fiabilité, mobile money.
 
-Conseils : enregistrer en 1080p vertical pour la partie mobile, sous-titres français et anglais, pas de musique sous droits.
+Conseils : enregistrer en 1080p vertical pour la partie mobile, sous-titres français et anglais, pas de musique sous droits. Ne montrer aucune clé : le compte de test local affiche une adresse G… publique seulement.
 
-## 5. Checklist de soumission (28 décembre)
+## 6. Checklist de soumission (28 décembre)
 
 - [ ] `main` à jour, CI verte, aucun secret dans l'historique (`git log -p | grep -E "S[A-Z2-7]{55}"`).
 - [ ] README et LICENSE présents, la section « Run it » fonctionne sur un clone propre.
 - [ ] Dépôt **public** (action d'Eljah).
-- [ ] Contrat toujours en vie : `stellar contract extend` sur le wasm et l'instance (TTL), puis vérifier qu'un `get_circle` répond.
-- [ ] Du DUSD envoyé aux comptes de démonstration (`npm run mint-dusd`), ou le compte de test local suffit.
-- [ ] Cycle manuel avec le vrai USDC testnet exécuté (`docs/USDC-TESTNET.md`).
+- [ ] Contrat toujours en vie : `stellar contract extend` sur le wasm et l'instance (TTL) ; commandes exactes dans `PROGRESS.md`, section « Restant à faire », puis vérifier qu'un `get_circle` répond. À refaire le 28 au matin (le testnet peut être réinitialisé).
+- [ ] DUSD : facultatif (`npm run mint-dusd`) ; l'interface fonctionne sans, avec le XLM natif.
+- [ ] Cycle manuel avec le vrai USDC testnet exécuté (`docs/USDC-TESTNET.md`). **Pas fait à ce jour** : s'il n'est pas exécuté avant le 28, le dire explicitement dans le README (« not run with real USDC ») et retirer toute phrase qui le suggère.
+- [ ] Test sur un téléphone physique (QR, lien WhatsApp, PWA) et avec un vrai portefeuille de navigateur : non fait à ce jour ; sinon le laisser écrit comme tel.
 - [ ] Rejoindre le groupe Telegram du hackathon, poser les questions de dernière minute.
 - [ ] Formulaire DoraHacks rempli avec les champs ci-dessus, un seul « payee » désigné.
 - [ ] Vérifier l'éligibilité des membres (âge, vérification d'identité demandée aux gagnants).

@@ -30,11 +30,11 @@ Contract rules (enforced on-chain): 3 to 12 members, round length ≥ 60 s, grac
 | DUSD (demo token) issuer | `GAIEQ3XSV44WQG4EAHQLYQ4AOBQLBJ4DPPEOJGSXIWTLIWIKXATTTPGN` |
 | DUSD token contract | `CBSJ2DRJRORVDMKDJHV4A7PXHLSS73OWTTZOYL6U7D4UURVWELVWL55J` |
 
-Source of truth: [`deployments/testnet.json`](deployments/testnet.json). Explorer: https://stellar.expert/explorer/testnet. DUSD is a worthless demo token. A manual cycle with the real testnet USDC is documented in [`docs/USDC-TESTNET.md`](docs/USDC-TESTNET.md).
+Source of truth: [`deployments/testnet.json`](deployments/testnet.json). Explorer: https://stellar.expert/explorer/testnet. DUSD is a worthless demo token. A manual cycle with the real testnet USDC is documented in [`docs/USDC-TESTNET.md`](docs/USDC-TESTNET.md) but **has not been run with real USDC yet**; everything shown here was run with XLM or the DUSD demo token.
 
 ## Run it
 
-Requirements: Node ≥ 22 (`web/.nvmrc`). The Rust toolchain is only needed to build the contract.
+Requirements: Node ≥ 22.12 (`web/.nvmrc`). The Rust toolchain is only needed to build the contract. `npm ci` in `web/` takes about 2 minutes; the root `npm ci` is a separate install used by the scripted demo.
 
 **Web app** (talks to the real testnet contract by default):
 
@@ -44,7 +44,7 @@ npm ci
 npm run dev        # http://localhost:5173
 ```
 
-Connect a Stellar wallet, or use the throwaway **local test account** (testnet only, key kept in `sessionStorage`, never put real funds in it). A new account is guided through testnet XLM (friendbot), the DUSD trustline, and how to get DUSD. Set `VITE_CONTRACT_MODE=mock` to use an in-memory simulated contract instead.
+Connect a Stellar wallet, or use the throwaway **local test account** (testnet only, key kept in `sessionStorage`, never put real funds in it). **Easiest way to try it: pick native XLM as the circle token** (preselected; the friendbot funds it and no trustline is needed). A new account is guided through testnet XLM (friendbot); the DUSD steps (trustline, and DUSD sent by the team) are optional. Set `VITE_CONTRACT_MODE=mock` to use an in-memory simulated contract instead.
 
 **Scripted demo** (no wallet, no Rust): creates throwaway accounts, runs a full 3-member circle on testnet with one deliberate default covered by its guarantee, and prints every transaction with its explorer link.
 
@@ -95,7 +95,8 @@ docs/                   design (CADRAGE), QA reports, USDC procedure
 - No random ordering (removed on purpose: on-chain randomness can be gamed). Order is joining order.
 - Soroban `settle_round` with 12 defaults was accepted by testnet; exact resource cost was only measured natively.
 - The contract has been reviewed adversarially (see [`docs/QA-contrat.md`](docs/QA-contrat.md)) but not by an external auditor.
-- Real wallets and phones have only been lightly tested.
+- Real wallets and phones have only been lightly tested: the QR code, the WhatsApp invitation link and the PWA were checked in a desktop browser, not on a physical phone, and the Stellar Wallets Kit connection was not tried with a real wallet (the throwaway local account was).
+- No passkey / sponsored-fee onboarding yet (roadmap).
 
 ## Contributing
 
