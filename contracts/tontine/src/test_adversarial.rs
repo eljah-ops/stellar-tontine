@@ -8,7 +8,7 @@
 extern crate std;
 
 use crate::storage::DataKey;
-use crate::{Error, OrderMode, Status, Tontine, TontineClient};
+use crate::{Error, OrderMode, Status, Tontine, TontineClient, MAX_CONTRIBUTION, MAX_DURATION};
 use soroban_sdk::testutils::cost_estimate::{
     InvocationResourceLimits, NetworkInvocationResourceLimits,
 };
@@ -211,7 +211,7 @@ impl Rng {
 fn scenario(seed: u64) {
     let mut rng = Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
     let n = 3 + rng.below(10) as u32;
-    let mult = rng.below(n as u64) as u32;
+    let mult = 1 + rng.below(n as u64 - 1) as u32; // caution minimale : 1..=n-1
     let w = world(n as usize + 1); // le dernier utilisateur est un intrus qui entre et sort
     let cid = w.create(n, mult);
     for u in &w.users[1..n as usize] {
@@ -395,7 +395,7 @@ fn reentrance_pendant_claim_et_contribute_refusee() {
 #[test]
 fn destinataire_refuse_ne_bloque_que_lui() {
     let e = evil_world(3);
-    let cid = e.started(3, 0);
+    let cid = e.started(3, 1);
     // users[0] (bénéficiaire du tour 0) ne peut pas recevoir : ex. trustline absente / compte gelé
     e.tok.deny(&e.users[0]);
     for _ in 0..3 {
@@ -406,31 +406,27 @@ fn destinataire_refuse_ne_bloque_que_lui() {
     }
     assert_eq!(e.client.get_circle(&cid).status, Status::Completed);
     // les autres retirent normalement
-    assert_eq!(e.client.claim(&cid, &e.users[1]), 3 * C);
-    assert_eq!(e.client.claim(&cid, &e.users[2]), 3 * C);
+    assert_eq!(e.client.claim(&cid, &e.users[1]), 4 * C);
+    assert_eq!(e.client.claim(&cid, &e.users[2]), 4 * C);
     // le membre bloqué échoue sans perdre sa créance
     assert!(e.client.try_claim(&cid, &e.users[0]).is_err());
-    assert_eq!(e.client.get_member(&cid, &e.users[0]).claimable, 3 * C);
+    assert_eq!(e.client.get_member(&cid, &e.users[0]).claimable, 4 * C);
     // dès que le blocage est levé (trustline ajoutée), il est payé
     e.tok.allow_all();
-    assert_eq!(e.client.claim(&cid, &e.users[0]), 3 * C);
+    assert_eq!(e.client.claim(&cid, &e.users[0]), 4 * C);
     assert_eq!(e.tok.balance(&e.id), 0);
 }
 
 #[test]
-fn jeton_non_contrat_cree_un_cercle_mort_sans_perte() {
-    // Caractérisation (constat M-3) : une adresse quelconque est acceptée comme jeton.
+fn jeton_non_contrat_refuse_des_la_creation() {
+    // M-3 corrigé de fait par la caution minimale : le dépôt de caution échoue sur un non-jeton.
     let w = world(3);
     let fake = Address::generate(&w.env);
-    let cid = w.create_with(&fake, 3, 0, PERIOD, GRACE);
-    w.client.join(&cid, &w.users[1]);
-    w.client.join(&cid, &w.users[2]);
-    w.client.start(&cid, &w.users[0]);
-    assert!(w.client.try_contribute(&cid, &w.users[0]).is_err());
-    // personne ne peut payer : rien n'est perdu, le cercle se règle en défauts
-    w.advance(PERIOD + GRACE + 1);
-    w.client.settle_round(&cid);
-    assert_eq!(w.client.get_member(&cid, &w.users[1]).defaults, 1);
+    let r = w
+        .client
+        .try_create_circle(&w.users[0], &fake, &C, &3, &PERIOD, &GRACE, &1, &JOIN);
+    assert!(r.is_err());
+    assert_eq!(w.client.circle_count(), 0);
 }
 
 // ---------- Autorisations réelles (arbre d'autorisation complet) ----------
@@ -524,7 +520,7 @@ fn autorisations_reelles_join_contribute_claim() {
 #[test]
 fn settle_round_et_extend_ttl_sans_aucune_autorisation() {
     let w = world(3);
-    let cid = w.started(3, 0);
+    let cid = w.started(3, 1);
     w.pay_all(cid);
     w.env.mock_auths(&[]); // personne n'a signé
     w.client.settle_round(&cid); // un tiers peut régler : pas de blocage si un acteur disparaît
@@ -583,7 +579,7 @@ fn createur_ne_peut_ni_annuler_ni_quitter_apres_demarrage_ou_paiement() {
 #[test]
 fn double_reglement_et_bornes_de_temps() {
     let w = world(3);
-    let cid = w.started(3, 0);
+    let cid = w.started(3, 1);
     w.pay_all(cid);
     w.client.settle_round(&cid);
     // même tour réglé deux fois : impossible, aucune cagnotte doublée
@@ -618,23 +614,21 @@ fn double_reglement_et_bornes_de_temps() {
 // ---------- Économie : limites connues, prouvées ----------
 
 #[test]
-fn inconnu_entre_en_2e_position_sans_caution_et_part_avec_la_cagnotte() {
-    // Constat I-1 : cercle public sans liste d'invités + caution 0 = « join and run ».
-    let w = world(4);
-    let cid = w.create(4, 0);
-    let attacker = &w.users[1];
-    w.client.join(&cid, attacker); // entré juste après le créateur : servi au tour 1
-    w.client.join(&cid, &w.users[2]);
-    w.client.join(&cid, &w.users[3]);
-    w.client.start(&cid, &w.users[0]);
-    for round in 0..4 {
+fn perte_maximale_d_un_cercle_membre_servi_en_premier_qui_disparait() {
+    // I-1 (limite résiduelle) : caution minimale = 1 cotisation. Le créateur (servi au tour 0) paie
+    // le tour 0 puis disparaît : gain = (n−2)·C, perte des honnêtes = (n−2)·C (formule générale :
+    // (n − 1 − p − g)·C pour un attaquant servi au tour p avec caution g).
+    let n = 12usize;
+    let w = world(n);
+    let cid = w.started(n as u32, 1);
+    for round in 0..n {
         for (i, u) in w.users.iter().enumerate() {
-            if i == 1 && round >= 2 {
-                continue; // l'attaquant ne paie plus une fois servi
+            if i == 0 && round >= 1 {
+                continue;
             }
             w.client.contribute(&cid, u);
         }
-        if round >= 2 {
+        if round >= 1 {
             w.advance(PERIOD + GRACE + 1);
         }
         w.client.settle_round(&cid);
@@ -644,95 +638,97 @@ fn inconnu_entre_en_2e_position_sans_caution_et_part_avec_la_cagnotte() {
     }
     w.check();
     let net = |i: usize| w.bal(&w.users[i]) - BAL;
-    assert!(net(1) > 0, "l'attaquant gagne");
-    assert!(net(2) < 0 && net(3) < 0, "des membres honnêtes perdent");
-    assert_eq!(net(0) + net(1) + net(2) + net(3), 0);
+    let max_loss = (n as i128 - 2) * C;
+    assert_eq!(net(0), max_loss, "gain maximal du fuyard");
+    let honest: i128 = (1..n).map(net).sum();
+    assert_eq!(honest, -max_loss, "perte totale des membres honnêtes");
+    // chaque honnête perd au plus une cotisation par tour non couvert
+    assert!((1..n).all(|i| net(i) >= -C));
 }
 
 #[test]
-fn periode_d_une_seconde_piege_les_membres_et_enrichit_le_createur() {
-    // Constat I-2 : period=1 s, grace=0 accepté ; le créateur paie dans la même seconde que `start`
-    // (appel groupé via son propre contrat), les autres n'ont aucune chance (fermeture de ledger ≈ 5 s).
+fn bornes_des_parametres_apres_correctifs() {
     let w = world(3);
-    let cid = w.create_with(&w.token.address, 3, 2, 1, 0);
-    w.client.join(&cid, &w.users[1]);
-    w.client.join(&cid, &w.users[2]);
-    w.client.start(&cid, &w.users[0]);
-    w.client.contribute(&cid, &w.users[0]);
-    w.advance(5);
+    let big = StellarAssetClient::new(&w.env, &w.token.address);
+    big.mint(&w.users[0], &(10i128.pow(17)));
+    let tk = &w.token.address;
+    let mk = |c: i128, n: u32, per: u64, gr: u64, m: u32| {
+        w.client
+            .try_create_circle(&w.users[0], tk, &c, &n, &per, &gr, &m, &JOIN)
+    };
+    // caution
+    assert_eq!(mk(C, 3, 60, 30, 0), Err(Ok(Error::GuaranteeTooLow)));
+    assert!(mk(C, 3, 60, 30, 1).is_ok());
+    assert!(mk(C, 3, 60, 30, 2).is_ok());
+    assert_eq!(mk(C, 3, 60, 30, 3), Err(Ok(Error::InvalidGuarantee)));
+    // période et grâce
+    assert_eq!(mk(C, 3, 59, 30, 1), Err(Ok(Error::InvalidPeriod)));
+    assert_eq!(mk(C, 3, 1, 0, 1), Err(Ok(Error::InvalidPeriod)));
+    assert_eq!(mk(C, 3, 60, 29, 1), Err(Ok(Error::InvalidPeriod)));
+    assert_eq!(mk(C, 3, 60, 0, 1), Err(Ok(Error::InvalidPeriod)));
+    assert!(mk(C, 3, 60, 30, 1).is_ok());
+    assert!(mk(C, 3, MAX_DURATION, MAX_DURATION, 1).is_ok());
     assert_eq!(
-        w.client.try_contribute(&cid, &w.users[1]),
-        Err(Ok(Error::PaymentWindowClosed))
+        mk(C, 3, MAX_DURATION + 1, 30, 1),
+        Err(Ok(Error::InvalidPeriod))
     );
-    w.client.settle_round(&cid);
-    // cautions des victimes consommées (C chacune), le créateur encaisse 3C pour 1C payé
-    assert_eq!(w.client.get_member(&cid, &w.users[1]).guarantee, C);
-    assert_eq!(w.client.get_member(&cid, &w.users[2]).guarantee, C);
-    assert_eq!(w.client.get_member(&cid, &w.users[0]).claimable, 3 * C);
-    w.check();
-}
-
-#[test]
-#[ignore = "bug: period=1 s / grace=0 accepté (écart au cadrage ≥ 60 s) : piège de démarrage, voir docs/QA-contrat.md I-2"]
-fn periode_trop_courte_doit_etre_refusee() {
-    let w = world(3);
-    let r = w
-        .client
-        .try_create_circle(&w.users[0], &w.token.address, &C, &3, &1, &0, &2, &JOIN);
-    assert_eq!(r, Err(Ok(Error::InvalidPeriod)));
+    assert_eq!(
+        mk(C, 3, 60, MAX_DURATION + 1, 1),
+        Err(Ok(Error::InvalidPeriod))
+    );
+    // cotisation
+    assert!(mk(MAX_CONTRIBUTION, 3, 60, 30, 1).is_ok());
+    assert_eq!(
+        mk(MAX_CONTRIBUTION + 1, 3, 60, 30, 1),
+        Err(Ok(Error::ContributionTooLarge))
+    );
+    assert_eq!(
+        mk(i128::MAX, 3, 60, 30, 1),
+        Err(Ok(Error::ContributionTooLarge))
+    );
+    assert_eq!(mk(0, 3, 60, 30, 1), Err(Ok(Error::InvalidAmount)));
+    assert_eq!(mk(-1, 3, 60, 30, 1), Err(Ok(Error::InvalidAmount)));
 }
 
 // ---------- Arithmétique ----------
 
 #[test]
-fn cotisation_gigantesque_bloque_le_cercle_par_depassement() {
-    // Constat M-1 : `deficit += contribution` n'est pas vérifié ; avec une cotisation ≈ i128::MAX/13
-    // (acceptée à la création, aucune caution requise) le 2e tour fait paniquer `settle_round`.
-    let w = world(12);
-    let big = i128::MAX / 13;
+fn plafond_de_cotisation_tous_defauts_sans_depassement() {
+    // M-1 corrigé : à la cotisation maximale, 12 membres qui ne paient jamais font défaut 12 tours
+    // d'affilée sans dépassement ni blocage ; les cautions sont consommées puis rendues.
+    let n = 12usize;
+    let w = world(n);
+    let mint = StellarAssetClient::new(&w.env, &w.token.address);
+    for u in &w.users {
+        mint.mint(u, &(11 * MAX_CONTRIBUTION));
+    }
     let cid = w.client.create_circle(
         &w.users[0],
         &w.token.address,
-        &big,
+        &MAX_CONTRIBUTION,
         &12,
         &PERIOD,
         &GRACE,
-        &0,
+        &11,
         &JOIN,
     );
     for u in &w.users[1..] {
         w.client.join(&cid, u);
     }
     w.client.start(&cid, &w.users[0]);
-    w.advance(PERIOD + GRACE + 1);
-    w.client.settle_round(&cid); // 12 défauts : 12/13 de i128::MAX, passe
-    w.advance(PERIOD + GRACE + 1);
-    assert!(
-        w.client.try_settle_round(&cid).is_err(),
-        "attendu : panique de dépassement"
-    );
-    assert_eq!(
-        w.client.get_circle(&cid).round,
-        1,
-        "cercle figé au tour 1 pour toujours"
-    );
-}
-
-#[test]
-#[ignore = "bug: cotisation > i128::MAX/(n·n) acceptée puis dépassement non géré dans settle_round, voir docs/QA-contrat.md M-1"]
-fn cotisation_gigantesque_doit_etre_refusee_a_la_creation() {
-    let w = world(12);
-    let r = w.client.try_create_circle(
-        &w.users[0],
-        &w.token.address,
-        &(i128::MAX / 13),
-        &12,
-        &PERIOD,
-        &GRACE,
-        &0,
-        &JOIN,
-    );
-    assert_eq!(r, Err(Ok(Error::InvalidAmount)));
+    for _ in 0..n {
+        w.advance(PERIOD + GRACE + 1);
+        w.client.settle_round(&cid);
+    }
+    let c = w.client.get_circle(&cid);
+    assert_eq!(c.status, Status::Completed);
+    // 12 membres × (12 − 11 couverts) défauts non couverts
+    assert_eq!(c.deficit, 12 * MAX_CONTRIBUTION);
+    for u in &w.users {
+        assert_eq!(w.client.get_member(&cid, u).defaults, 12);
+        let _ = w.client.try_claim(&cid, u);
+    }
+    assert_eq!(w.bal(&w.id), 0);
 }
 
 // ---------- Isolation entre cercles partageant le même jeton ----------
@@ -791,26 +787,30 @@ fn ressources_a_12_membres_sous_les_limites_mainnet() {
 }
 
 #[test]
-fn ttl_les_ecritures_courantes_ne_prolongent_pas_cercle_liste_et_instance() {
-    // Constat M-2 : `contribute` ne prolonge que l'entrée du membre ; Circle, Members et l'instance
-    // ne sont prolongés que par settle_round / join / extend_ttl. Sans gravité depuis la
-    // restauration automatique (protocole 23) mais source de frais de restauration.
+fn ttl_contribute_et_claim_prolongent_cercle_liste_et_instance() {
+    // M-2 corrigé : contribute et claim prolongent Circle, Members et l'instance.
     let w = world(3);
-    let cid = w.started(3, 0);
-    w.advance_ledgers(160 * DAY);
-    w.client.contribute(&cid, &w.users[1]);
+    let cid = w.started(3, 1);
     let ttl = |k: &DataKey| {
         w.env
             .as_contract(&w.id, || w.env.storage().persistent().get_ttl(k))
     };
-    let member = ttl(&DataKey::Member(cid, w.users[1].clone()));
-    let circle = ttl(&DataKey::Circle(cid));
-    let inst = w
-        .env
-        .as_contract(&w.id, || w.env.storage().instance().get_ttl());
-    assert!(member >= 30 * DAY);
-    assert!(circle < 30 * DAY, "circle {circle}");
-    assert!(inst < 30 * DAY, "instance {inst}");
+    let check_all = |what: &str| {
+        let inst = w
+            .env
+            .as_contract(&w.id, || w.env.storage().instance().get_ttl());
+        assert!(ttl(&DataKey::Circle(cid)) >= 30 * DAY, "{what} : circle");
+        assert!(ttl(&DataKey::Members(cid)) >= 30 * DAY, "{what} : members");
+        assert!(inst >= 30 * DAY, "{what} : instance");
+    };
+    w.advance_ledgers(160 * DAY);
+    w.client.contribute(&cid, &w.users[1]);
+    check_all("contribute");
+    w.pay_all(cid);
+    w.client.settle_round(&cid);
+    w.advance_ledgers(160 * DAY);
+    w.client.claim(&cid, &w.users[0]);
+    check_all("claim");
 }
 
 #[test]

@@ -1,96 +1,77 @@
 # QA — Revue du contrat de tontine (étape 3, PR #4)
 
-> Relecteur : Shérif QA · Date : 21 décembre 2026 · Base relue : `feat/contrat-cercle` @ `410c7f5`
-> Périmètre : `contracts/tontine/src/` (lib, storage, types, errors, events, tests d'Ibrahima).
-> Tests ajoutés : `contracts/tontine/src/test_adversarial.rs` (19 tests dont 2 `#[ignore = "bug: ..."]`).
-> Note : `OrderMode::Random` doit être supprimé par Ibrahima (décision des superviseurs) : il n'est pas attaqué ici.
+> Relecteur : Shérif QA · Revue 1 : 21/12/2026 sur `410c7f5` (REFUS) · **Revue 2 : 21/12/2026 sur `3860d94`** (corrections d'Ibrahima).
+> Périmètre : `contracts/tontine/src/`. Tests adversariaux : `contracts/tontine/src/test_adversarial.rs`.
 
-## Verdict : **REFUS en l'état** (aucun bloquant « fonds perdus », mais 2 points Important à corriger avant PASS)
+## Verdict (revue 2) : **PASS du contrat**, avec réserves de documentation
 
-Aucune faille de perte de fonds exploitable n'a été trouvée sur le code relu : conservation des fonds, ordre des effets, autorisations, réentrance et isolation entre cercles tiennent sous les tests adversariaux. Le refus porte sur deux défauts de conception qui permettent de **piéger des membres honnêtes** et sur un défaut arithmétique qui peut **figer un cercle**.
+Les trois points exigés par le REFUS sont corrigés et prouvés par des tests : I-2, M-1, I-1 (option b). Aucun bloquant, aucun nouveau défaut introduit par le diff `410c7f5..3860d94`. Le Wasm compilé depuis la branche est **identique octet pour octet** à celui déployé sur testnet (SHA-256 `4f458e7d…2500`).
 
-**À corriger pour obtenir PASS (liste exacte) :**
-1. **I-2** : refuser `period` trop courte (et exiger une grâce minimale réaliste) dans `create_circle` ; faire passer `periode_trop_courte_doit_etre_refusee`.
-2. **M-1** : plafonner `contribution` (≤ `i128::MAX / (MAX_MEMBERS²)`) ou utiliser `checked_add` partout dans `settle_round` ; faire passer `cotisation_gigantesque_doit_etre_refusee_a_la_creation`. (Correctif d'une ligne, exigé car il fige définitivement un cercle.)
-3. **I-1** : décision écrite des superviseurs, au choix : (a) liste d'invités optionnelle à la création, (b) caution minimale ≥ 1 cotisation imposée, ou (c) limite assumée et affichée dans le README et l'interface (« cercle public : n'importe qui peut entrer »). Sans l'une des trois, REFUS maintenu.
+**Réserves à tenir avant la soumission (pas de modification du contrat) :**
+1. README et interface doivent écrire la limite résiduelle chiffrée de l'I-1 (voir §2). `PROGRESS.md` la documente déjà (« limite résiduelle de la caution minimale »).
+2. README : le jeton est choisi par le créateur ; un actif avec `AUTH_REQUIRED`/gel/`clawback` (USDC) permet à l'émetteur de bloquer un `claim` ; le DUSD de démo doit être émis sans ces drapeaux (déjà noté dans PROGRESS).
+3. Interface : prévenir que `start` peut être appelé par n'importe quel membre dès que le cercle est plein et que la fenêtre de paiement est d'au moins 90 s (M-5).
+4. Coûts Wasm : le seul chiffre natif est ~1,2 M instructions pour `settle_round` à 12 membres ; la transaction à 12 défauts est acceptée par le testnet (voir §3). Pas de relevé exact de ressources réseau.
 
-Déjà prouvé correct (tests verts) : voir §4.
+## 1. Statut des constats de la revue 1
 
----
+| Id | Constat | Statut | Preuve |
+|---|---|---|---|
+| I-1 | Cercle public, entrée gratuite, « entrer, être servi, disparaître » | **Atténué, limite assumée** : `guarantee_mult ≥ 1` (erreur `GuaranteeTooLow`). Pas de liste d'invités (option b retenue) | `bornes_des_parametres_apres_correctifs`, `perte_maximale_...` |
+| I-2 | `period = 1 s` / `grace = 0` : piège de démarrage | **Corrigé** : `period ≥ 60 s`, `grace ≥ 30 s` | `bornes_des_parametres_apres_correctifs` (59/60, 29/30) |
+| M-1 | Dépassement de `deficit`, cercle figé | **Corrigé** : cotisation ≤ 10^15 et `checked_*` partout | `plafond_de_cotisation_tous_defauts_sans_depassement` (12 membres, cotisation maximale, 12 tours de défauts, cercle terminé) |
+| M-2 | TTL partiel | **Corrigé** : `bump_core` dans `contribute` et `claim` | `ttl_contribute_et_claim_prolongent_cercle_liste_et_instance` |
+| M-3 | Non-jeton accepté | **Résolu de fait** : la caution minimale oblige un transfert à la création, qui échoue | `jeton_non_contrat_refuse_des_la_creation` |
+| M-4 | `get_round_status` en `NotActive` après la fin | Documenté dans PROGRESS (utiliser `get_circle`) | — |
+| Random | `OrderMode::Random` | Supprimé (enum à une seule variante, signature stable) | — |
 
-## 1. Conformité au cadrage
+Les deux tests `#[ignore]` de la revue 1 sont retirés : ils sont remplacés par les tests de bornes ci-dessus, qui passent.
 
-| Point du cadrage | Constat |
+## 2. I-1 revisité : la caution minimale suffit-elle ?
+
+**Non, elle ne supprime pas le risque, elle le plafonne et le rend coûteux.** Elle supprime l'entrée gratuite et les places squattées sans coût (une place coûte désormais au moins une cotisation immobilisée), et chaque tour manqué est couvert une fois. Elle n'empêche pas un membre servi tôt de partir.
+
+Formule, pour un attaquant servi au tour `p` (0-indexé), caution `g` cotisations, cercle de `n` membres, cotisation `C` :
+- gain de l'attaquant = `(n − 1 − p − g)·C`, perte totale des membres honnêtes = la même somme (le contrat ne crée ni ne détruit de fonds) ;
+- **pire cas : le créateur lui-même (`p = 0`) avec `g = 1` : gain = perte = `(n − 2)·C`**, soit 10 C à 12 membres (cagnotte de 12 C) ; chaque honnête perd au plus 1 C. Mesuré exactement par `perte_maximale_d_un_cercle_membre_servi_en_premier_qui_disparait`.
+- Seule une caution de `n − 1 − p` cotisations annule le risque, ce qui détruit l'intérêt des premiers servis (cadrage §4.5).
+
+Documentation : `PROGRESS.md` (limites honnêtes) écrit déjà que le cercle reste public, que la caution faible permet à un membre servi de partir avec un gain net et que cela doit aller dans le README et l'interface. **Il manque la formule chiffrée ci-dessus : à reprendre dans le README.** Conseil produit : l'interface devrait afficher la caution et le « risque maximal pour un membre honnête » à l'entrée d'un cercle.
+
+## 3. Relecture du diff d'Ibrahima (`410c7f5..3860d94`, contrat et tests)
+
+- `create_circle` : ordre des contrôles correct (montant → plafond → membres → période/grâce → caution mini → caution maxi → cumuls) ; bornes testées des deux côtés.
+- **`MIN_GRACE = 30 s` : jugé acceptable.** Avec `MIN_PERIOD = 60 s`, la fenêtre de paiement est ≥ 90 s, soit une quinzaine de ledgers, suffisante pour qu'un membre en ligne signe. Ce n'est pas une protection contre un membre hors ligne : un cercle de démonstration ou entre amis en ligne peut utiliser ces minimums ; un cercle réel devrait prendre des durées en jours. Le minimum n'est pas un défaut de sécurité, c'est la limite basse du piège (M-5).
+- **M-5 (Mineur, nouveau, non bloquant)** : `start` reste appelable par n'importe quel membre à l'instant où le cercle se remplit (`lib.rs`, `start`). Un membre peut donc déclencher le démarrage au moment où les autres sont absents ; ils ont `period + grace` pour payer. Atténué par les minimums ; à traiter par l'interface (notification, durées raisonnables) et le README.
+- `bump_core` (prolongation du cercle, de la liste et de l'instance) est appelé après l'écriture d'état et avant le transfert : ordre des effets préservé. Coût : 3 prolongations de plus par `contribute`/`claim`, sans parcourir les membres.
+- `checked_add` partout où la somme croît (`leave`, `cancel`, `settle_round`). Il reste `m.defaults += 1` (u32, borné par le nombre de tours) : sans risque.
+- `OrderMode` conservé avec la seule variante `Join` : pas de régression d'interface (le `repr` de la variante est inchangé).
+- Aucune nouvelle fonction exportée, aucun point d'administration, pas d'`upgrade` (test `aucune_fonction_d_administration_ni_upgrade`).
+- Résultat : fmt, clippy `-D warnings`, `cargo test --all` (45 tests : 28 d'Ibrahima + 17 adversariaux, 0 ignoré) et `stellar contract build` (19 059 octets) verts.
+
+### Vérification des hashes testnet (Horizon testnet, lu le 21/12/2026)
+- Les 24 hashes de transactions cités dans `PROGRESS.md` existent sur testnet et sont **réussis** : upload du Wasm (ledger 6367689), déploiement (6367690), cycle complet cercle 0 (create, 2 join, start, 3×3 contribute, 3 settle_round, 3 claim : ledgers 6367694 à 6367716), pire cas à 12 membres (create, start, `settle_round` à 12 défauts : ledgers 6367717 à 6367754). Chaque transaction contient une seule opération `invoke_host_function` (frais de la transaction à 12 défauts : 30 365 stroops).
+- Le hash de Wasm cité (`4f458e7d…2500`) est celui de `stellar contract fetch` sur `CBLGC5PRDYTUERYK7WZJZH5P2RWW74PT6JF4LRYX65CV5R7SDJK7F7LT` **et** celui de la compilation locale de la branche : le contrat déployé correspond au code relu.
+- Le cycle complet est donc réel. Non vérifié : le contenu des arguments et des événements de chaque transaction (seul le succès et le type d'opération ont été contrôlés) ; les soldes finaux annoncés (4 XLM par membre) sont cohérents avec le test hôte mais n'ont pas été relus sur la chaîne.
+
+## 4. Ce qui est prouvé par les tests (`test_adversarial.rs`, 17 tests)
+
+| Risque | Test |
 |---|---|
-| §4.3 interface (9 fonctions + lectures) | Conforme. Ajouts justifiés dans PROGRESS (`extend_ttl`, `deficit`, `grace_end`). |
-| §4.2 `period ≥ 60 s` | **Écart** : `period ≥ 1 s`, justifié par « démos rapides » mais exploitable, voir **I-2**. |
-| §4.5 défauts, caution, pull-payment, `settle_round` sans permission | Conforme. |
-| §4.6 événements | Conforme (10 événements typés, `#[contractevent]`). |
-| §4.7 `checked_*`, pas de `unwrap` non justifié | Presque : `deficit += …` (lib.rs:322), `claimable += …` (lib.rs:193, 210, 333) non vérifiés, voir **M-1**. |
-| §4.7 tests de propriété / invariants | Invariant vérifié dans des scénarios fixes seulement (reconnu dans PROGRESS). Comblé par `conservation_des_fonds_scenarios_aleatoires`. |
-| §4.7 token fourni par le créateur | Risque documenté ; voir **M-3** et §3. |
-| §4.4 `Random` | Sera supprimé : hors revue. |
-| Écarts 1–9 de PROGRESS (4 : le tour suivant démarre au règlement ; 5 : paiement jusqu'à échéance+grâce inclus) | Cohérents avec le code et testés (`double_reglement_et_bornes_de_temps`). |
+| Conservation (solde du contrat = cautions + créances + cotisations en cours ; aucun jeton créé/détruit), double claim/paiement, bénéficiaires distincts, compteur de défauts, départs/retours, solde final 0 | `conservation_des_fonds_scenarios_aleatoires` (10 graines, n de 3 à 12, caution 1..n−1) |
+| Réentrance d'un jeton hostile pendant `contribute` et `claim` | `reentrance_pendant_claim_et_contribute_refusee` (refusée par l'hôte) |
+| Trustline absente / compte gelé | `destinataire_refuse_ne_bloque_que_lui` |
+| Membre qui ne paie jamais ; règlement par un tiers sans signature | `membre_qui_ne_paie_jamais_ne_bloque_pas_le_cercle`, `settle_round_et_extend_ttl_sans_aucune_autorisation` |
+| Créateur qui annule après démarrage ou paiements | `createur_ne_peut_ni_annuler_ni_quitter_...` |
+| Autorisations réelles (`contribute → transfer`, montant détourné, `claim`) | `autorisations_reelles_join_contribute_claim` |
+| Double règlement, bornes exactes de la fenêtre | `double_reglement_et_bornes_de_temps` |
+| Étanchéité entre cercles de même jeton | `cercles_partageant_le_meme_jeton_restent_etanches` |
+| Bornes (caution 0 ; période 59/60 ; grâce 29/30 ; cotisation 10^15 et 10^15 + 1 ; maxima) | `bornes_des_parametres_apres_correctifs` |
+| Cotisation maximale, 12 membres, 12 tours de défauts | `plafond_de_cotisation_tous_defauts_sans_depassement` |
+| Perte maximale d'un fuyard servi en premier | `perte_maximale_d_un_cercle_membre_servi_en_premier_qui_disparait` |
+| Budget à 12 membres (limites mainnet du SDK, natif) | `ressources_a_12_membres_sous_les_limites_mainnet` (1,2 M instructions, 13 écritures) |
+| TTL prolongé par `contribute`/`claim` ; restauration automatique après 400 jours | `ttl_contribute_et_claim_prolongent_...`, `restauration_automatique_apres_longue_inactivite` |
+| Non-jeton refusé ; pas d'`upgrade` | `jeton_non_contrat_refuse_des_la_creation`, `aucune_fonction_d_administration_ni_upgrade` |
 
-## 2. Constats
-
-### Bloquant
-Aucun.
-
-### Important
-
-**I-1 — Cercle public sans liste d'invités : « entrer, être servi, disparaître »**
-- `lib.rs:167-175` (`join`) : n'importe qui peut rejoindre un cercle `Open`, le créateur ne peut ni choisir ni exclure ; `lib.rs:122-127` autorise `guarantee_mult = 0` (adhésion gratuite). Les identifiants de cercle sont séquentiels et l'événement `circle_created` est public.
-- Scénario : cercle de 4, caution 0. L'attaquant entre en 2e position, paie 2 tours, est servi au tour 1 (4C), cesse de payer. Gain +2C, deux membres honnêtes −C chacun (test `inconnu_entre_en_2e_position_sans_caution_et_part_avec_la_cagnotte`). Avec caution ≥ 1 le gain reste positif dès n ≥ 3 : seule une liste d'invités ou une caution proche de n−1 l'empêche.
-- Aggravant : un inconnu peut aussi squatter la dernière place puis `leave` juste avant `start`, sans coût.
-- Correctif : voir verdict (a), (b) ou (c). (a) = paramètre `invitees: Vec<Address>` vide = public ; modifie l'interface gelée, à décider vite.
-
-**I-2 — `period = 1 s`, `grace = 0` acceptés : piège de démarrage**
-- `lib.rs:122` n'impose qu'un plancher de 1 s ; `start` (`lib.rs:221`) peut être appelé par n'importe quel membre à l'instant où le cercle se remplit.
-- Scénario : le créateur crée un cercle `period=1, grace=0, caution=2C`, 2 victimes entrent, le créateur appelle `start` et `contribute` dans la même seconde (via son propre contrat). Un ledger ≈ 5 s : les victimes ne peuvent plus payer ; au règlement leurs cautions sont prélevées et le créateur (1er servi) encaisse 3C pour 1C payé (test `periode_d_une_seconde_piege_les_membres_et_enrichit_le_createur`).
-- Correctif : `MIN_PERIOD` ≥ 60 s (valeur du cadrage) et `grace` ≥ ~1 h hors mode démo, ou `period + grace ≥ 60 s` ; pour les démos, utiliser 60 s. Test à faire passer : `periode_trop_courte_doit_etre_refusee` (`#[ignore]`).
-
-### Mineur
-
-**M-1 — Dépassement arithmétique non géré : un cercle peut être figé**
-- `lib.rs:322` `circle.deficit += circle.contribution` et `lib.rs:344` ne sont pas vérifiés ; la création ne borne que `n × c + mult × c` (lib.rs:129-135), pas le cumul `n × n × c`.
-- Scénario : `contribution = i128::MAX/13`, 12 membres, caution 0 (aucun fonds requis). Le tour 0 passe, le tour 1 fait paniquer `settle_round` : cercle figé. Impact réel limité (jeton réel ≤ i64 de supply ; un faux jeton ne nuit qu'à son propre cercle) mais correctif d'une ligne.
-- Tests : `cotisation_gigantesque_bloque_le_cercle_par_depassement` (prouve le blocage), `cotisation_gigantesque_doit_etre_refusee_a_la_creation` (`#[ignore]`, à faire passer).
-
-**M-2 — Prolongation de TTL partielle** (`storage.rs`, `lib.rs:249-280`)
-- `contribute` et `claim` ne prolongent que l'entrée du membre ; `Circle`, `Members` et l'instance ne le sont que par `join`/`settle_round`/`extend_ttl` (test `ttl_les_ecritures_courantes_ne_prolongent_pas_cercle_liste_et_instance`). Avec une période ≤ 365 j et un TTL de 180 j, un cercle à longue période passera par l'archivage. Depuis le protocole 23 la restauration est automatique (test `restauration_automatique_apres_longue_inactivite`) : pas de blocage, seulement des frais plus élevés. Proposer : appeler `bump_circle` dans `contribute`, ou plafonner `period` à ~150 j. Le TTL du code Wasm n'est pas prolongeable par le contrat : à ajouter au script de déploiement.
-
-**M-3 — Une adresse quelconque est acceptée comme jeton** (`lib.rs:104-164`)
-- Sans caution, `create_circle` ne touche jamais au jeton : un cercle sur une adresse non-jeton est créé puis mort (aucun fonds perdu, test `jeton_non_contrat_cree_un_cercle_mort_sans_perte`). Correctif facultatif : appeler `balance(creator)` à la création pour rejeter les non-jetons.
-
-**M-4 — `get_round_status` renvoie `NotActive` après la fin** (`lib.rs:419-423`) : l'interface ne peut pas lire l'état final par cette fonction (utiliser `get_circle`). À documenter pour Sofia.
-
-## 3. Limites de confiance (non corrigeables dans le contrat, à écrire dans le README)
-- **Émetteur du jeton** : un actif avec `AUTH_REQUIRED`, gel ou `clawback` (c'est le cas de l'USDC) permet à l'émetteur de bloquer un `claim` ou de reprendre des fonds au contrat. Le jeton de démo DUSD doit être émis **sans** ces drapeaux.
-- **Faux jeton** : le créateur choisit le jeton ; rien ne protège contre un jeton qui ment. Prouvé inoffensif pour les autres jetons/cercles (le contrat ne lit jamais de solde), mais l'interface doit limiter la liste.
-- **Membre déjà servi** : peut cesser de payer au-delà de sa caution (limite du cadrage §4.5).
-- **Coûts en Wasm** : les mesures ci-dessous sont natives (sous-estiment les coûts de VM) ; à confirmer par simulation sur testnet (étape 5).
-
-## 4. Ce qui est prouvé par les tests (`test_adversarial.rs`)
-
-| Risque examiné | Test | Résultat |
-|---|---|---|
-| Conservation : solde du contrat = cautions + créances + cotisations en cours, et aucun jeton créé/détruit ; double claim, double paiement, bénéficiaires distincts, compteur de défauts, départs/retours avant démarrage | `conservation_des_fonds_scenarios_aleatoires` (10 graines, n de 3 à 12, caution 0..n−1) | OK, solde final du contrat = 0 |
-| Réentrance via jeton hostile pendant `contribute` et `claim` | `reentrance_pendant_claim_et_contribute_refusee` | Refusée par l'hôte, créance intacte |
-| Trustline absente / destinataire gelé | `destinataire_refuse_ne_bloque_que_lui` | Seul le membre bloqué est touché, sa créance est conservée |
-| Membre qui ne paie jamais | `membre_qui_ne_paie_jamais_ne_bloque_pas_le_cercle` | Cercle terminé par un tiers sans autorisation |
-| Créateur qui annule/quitte après démarrage ou paiements | `createur_ne_peut_ni_annuler_ni_quitter_...` | `NotOpen` |
-| Autorisations réelles (arbre `contribute → transfer`, montant détourné, `claim`) | `autorisations_reelles_join_contribute_claim` | OK : le sous-appel exact est exigé |
-| `settle_round`/`extend_ttl` sans signature ; `contribute`/`claim` exigent la signature | `settle_round_et_extend_ttl_sans_aucune_autorisation` | OK |
-| Double règlement, bornes exactes de la fenêtre | `double_reglement_et_bornes_de_temps` | OK |
-| Étanchéité entre cercles de même jeton | `cercles_partageant_le_meme_jeton_restent_etanches` | OK |
-| Budget à n = 12 (limites mainnet du SDK) | `ressources_a_12_membres_sous_les_limites_mainnet` | `settle_round` : 1,2 M instructions (limite 400 M), 13 écritures, 4 Ko écrits (natif) |
-| Restauration après 400 jours | `restauration_automatique_apres_longue_inactivite` | OK |
-| Pas d'`upgrade` ni d'admin | `aucune_fonction_d_administration_ni_upgrade` | OK |
-| I-1, I-2, M-1, M-2, M-3 | voir constats | prouvés ; I-2 et M-1 ont un test `#[ignore = "bug: ..."]` qui échoue tant que non corrigé (`cargo test -- --ignored`) |
-
-## 5. Vérifications exécutées
-`cargo fmt --all -- --check` OK · `cargo clippy --all-targets -- -D warnings` OK · `cargo test --all` : 43 réussis, 2 ignorés (bugs ci-dessus) · `stellar contract build` OK (Wasm 18 937 octets, 14 fonctions exportées).
-
-## 6. Rebasage
-Ces tests ont été écrits sur `410c7f5`. La suppression de `OrderMode::Random` modifie la signature de `create_circle` : adapter la constante `JOIN` et les appels à `create_circle` dans `test_adversarial.rs` après la mise à jour de la PR 4.
+## 5. Limites de confiance (inchangées, pour le README)
+Émetteur du jeton (gel, `clawback`) ; faux jeton choisi par le créateur ; membre déjà servi qui cesse de payer (chiffré en §2) ; contrat non audité, testnet uniquement.
