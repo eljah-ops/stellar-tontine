@@ -13,9 +13,9 @@
 ## Étapes
 | # | Étape | Responsable | Statut | Validé par les superviseurs |
 |---|---|---|---|---|
-| 0 | Dépôt Git + PROGRESS.md | Claude | fait | fait (PR #1, #2) |
+| 0 | Dépôt Git + PROGRESS.md | Équipe | fait | fait (PR #1, #2) |
 | 1 | Cadrage (portée, stack, plan jour par jour) | Shérif | fait ; aligné sur le produit livré le 21/12 (`docs/CADRAGE.md`, encart en tête) | décisions tranchées sous l'autonomie accordée par Eljah |
-| 2 | Installation outils (Rust, CLI Stellar) | Claude (accord donné) | fait : Rust 1.100.1, VS Build Tools, CLI 30.1.0, tests et build Wasm OK | accord d'Eljah |
+| 2 | Installation outils (Rust, CLI Stellar) | Équipe (accord d'Eljah) | fait : Rust 1.100.1, VS Build Tools, CLI 30.1.0, tests et build Wasm OK | accord d'Eljah |
 | 3 | Contrat Soroban + tests | Ibrahima | **fait, fusionné** (PR #4) ; revue QA : **PASS** (PR #6, `docs/QA-contrat.md`) ; déployé sur testnet (`CBLGC5PR…F7LT`) | fusion #4, #6 |
 | 4 | Interface web | Sofia | **fait, fusionné** : interface simulée (PR #5), client réel (PR #12), partage WhatsApp / QR, FR/EN, visite guidée, PWA, XLM par défaut, erreurs des jetons (PR #16) | fusion #5, #12, #16 |
 | 5 | Déploiement testnet + intégration | Ibrahima + Sofia | **fait** : bindings TS, DUSD, `npm run demo` (PR #10), interface branchée au vrai contrat (PR #12). Reste : prolonger le TTL du Wasm (voir « Restant à faire ») | fusion #10, #12 |
