@@ -15,6 +15,7 @@ import { useNow, useQuery } from '../lib/hooks'
 import { FeeNotice } from '../components/FeeNotice'
 import { CONFIG } from '../config'
 import { useFeeCheck } from '../lib/fees'
+import { Reminders } from '../components/Reminders'
 import { Fcfa } from '../components/Fcfa'
 import { ReliabilityBadge } from '../components/ReliabilityBadge'
 import { closedRounds } from '../lib/reliability'
@@ -137,6 +138,7 @@ function View({ data }: { data: Data }) {
       </dl>
 
       {c.status === 'Active' && round && <RoundPanel circle={c} round={round} token={token} now={now} me={me} />}
+      {c.status === 'Active' && round && <Reminders circle={c} round={round} token={token} now={now} me={me} />}
       {c.status === 'Open' && (
         <p className="notice" style={{ marginTop: 16 }}>
           {members.length < seats
