@@ -1,4 +1,3 @@
-import { Asset, BASE_FEE, Operation, TransactionBuilder, rpc } from 'tontine-client'
 import { t } from '../i18n'
 import { CONFIG } from '../config'
 import { ContractError } from '../contract/types'
@@ -48,6 +47,7 @@ export async function addTrustline(address: string, code: string, issuer: string
   const signer = getSigner()
   if (!signer || signer.address !== address) throw new ContractError('NotAuthorized')
   try {
+    const { Asset, BASE_FEE, Operation, TransactionBuilder, rpc } = await import('tontine-client')
     const server = new rpc.Server(CONFIG.rpcUrl)
     const account = await server.getAccount(address)
     const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: CONFIG.networkPassphrase })

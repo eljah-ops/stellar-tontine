@@ -1,0 +1,48 @@
+name: Pages
+
+# Déploiement de la démo en ligne (GitHub Pages). Sans effet tant que le dépôt n'est pas public
+# et que Settings → Pages → Source = « GitHub Actions » n'est pas activé : le job échoue seul,
+# sans toucher au workflow CI. Déclenché uniquement sur main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Déployer la démo
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Installer
+        working-directory: web
+        run: npm ci
+      - name: Construire (contrat réel du testnet, chemins relatifs)
+        working-directory: web
+        env:
+          VITE_BASE: ./
+          VITE_CONTRACT_MODE: chain
+        run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

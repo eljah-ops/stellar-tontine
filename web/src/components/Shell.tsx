@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useContract } from '../contract'
 import { useI18n } from '../i18n'
@@ -32,12 +32,16 @@ export function Shell() {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
   const online = useOnline()
+  const mainRef = useRef<HTMLElement>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
   const simulated = client.mode === 'mock'
   return (
     <div className="shell">
+      <button className="skip" onClick={() => mainRef.current?.focus()}>
+        {t('shell.skip')}
+      </button>
       <header className="topbar">
         <Link to="/" className="brand" aria-label={t('app.home')}>
           <Logo />
@@ -83,7 +87,7 @@ export function Shell() {
           <strong>{t('shell.test.title')}</strong> {t('shell.test.body')}
         </div>
       )}
-      <main>
+      <main id="main" tabIndex={-1} ref={mainRef}>
         <Onboarding />
         <Outlet />
       </main>

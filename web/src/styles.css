@@ -325,3 +325,8 @@ a.btn { text-decoration: none; }
 .profile-head { display: flex; gap: var(--s-3); align-items: center; margin: var(--s-4) 0; }
 .profile-head h1 { font-size: 1.6rem; }
 .profile-head p { margin: 0; font-size: 0.85rem; }
+.boot { min-height: 100dvh; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.6rem; color: var(--ink-2); }
+
+.skip { position: absolute; left: var(--s-3); top: -100px; z-index: 100; background: var(--ink); color: var(--paper); border: 0; border-radius: var(--r-m); padding: var(--s-3) var(--s-4); min-height: var(--tap); }
+.skip:focus-visible { top: var(--s-3); outline: 3px solid var(--clay); }
+main:focus { outline: none; }

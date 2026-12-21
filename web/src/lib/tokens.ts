@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Account, BASE_FEE, Contract, Keypair, TransactionBuilder, rpc, scValToNative } from 'tontine-client'
 import { CONFIG } from '../config'
 import { useContract } from '../contract'
 import type { TokenInfo } from '../contract/types'
 import { t } from '../i18n'
 
-const server = new rpc.Server(CONFIG.rpcUrl)
 const cache = new Map<string, Promise<TokenInfo>>()
 
 /** Jeton affiché tant que (ou si) son contrat ne répond pas : adresse abrégée, jamais un mot en anglais figé. */
@@ -21,6 +19,8 @@ export function fallbackToken(address: string): TokenInfo {
 }
 
 async function readView(address: string, fn: string): Promise<unknown> {
+  const { Account, BASE_FEE, Contract, Keypair, TransactionBuilder, rpc, scValToNative } = await import('tontine-client')
+  const server = new rpc.Server(CONFIG.rpcUrl)
   const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), '0'), {
     fee: BASE_FEE,
     networkPassphrase: CONFIG.networkPassphrase,

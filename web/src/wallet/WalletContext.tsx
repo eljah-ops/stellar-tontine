@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Keypair, TransactionBuilder } from 'tontine-client'
 import type { Address } from '../contract/types'
 import { setSigner } from './signer'
 
@@ -17,7 +16,7 @@ interface WalletApi {
   /** Mode simulé : agir au nom d'un compte de démonstration. */
   connectDemo: (address: Address) => void
   /** Compte de test local, jetable, généré dans le navigateur (testnet uniquement). */
-  connectLocal: () => void
+  connectLocal: () => Promise<void>
   disconnect: () => Promise<void>
 }
 
@@ -72,10 +71,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setSigner(null)
         return
       }
-      const kp = Keypair.fromSecret(secret)
       setSigner({
         address,
         signTransaction: async (xdr, passphrase) => {
+          // le SDK Stellar n'est chargé qu'à la première signature (hors du premier affichage)
+          const { Keypair, TransactionBuilder } = await import('tontine-client')
+          const kp = Keypair.fromSecret(secret)
           const tx = TransactionBuilder.fromXDR(xdr, passphrase)
           tx.sign(kp)
           return tx.toXDR()
@@ -106,7 +107,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const connectDemo = useCallback((address: Address) => persist({ address, source: 'demo' }), [])
 
-  const connectLocal = useCallback(() => {
+  const connectLocal = useCallback(async () => {
+    const { Keypair } = await import('tontine-client')
     let secret = sessionStorage.getItem(LOCAL_KEY)
     if (!secret) {
       secret = Keypair.random().secret()

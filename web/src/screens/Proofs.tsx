@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { rpc } from 'tontine-client'
 import { IconBack, IconCheck } from '../components/Icons'
 import { Spinner } from '../components/ui'
 import { CONFIG } from '../config'
@@ -10,7 +9,6 @@ import type { Key } from '../i18n/fr'
 import { useQuery } from '../lib/hooks'
 import { DEPLOY_TX, PROOFS, WASM_HASH, type Proof } from '../proofs'
 
-const server = new rpc.Server(CONFIG.rpcUrl)
 const GROUPS = ['demo', 'twelve', 'qa'] as const
 
 type Check = { state: 'idle' | 'busy' } | { state: 'ok'; ledger: number; at: string } | { state: 'bad'; why: string }
@@ -21,7 +19,8 @@ function ProofRow({ p }: { p: Proof }) {
   async function verify() {
     setCheck({ state: 'busy' })
     try {
-      const r = await server.getTransaction(p.hash)
+      const { rpc } = await import('tontine-client')
+      const r = await new rpc.Server(CONFIG.rpcUrl).getTransaction(p.hash)
       if (r.status === rpc.Api.GetTransactionStatus.SUCCESS) {
         setCheck({ state: 'ok', ledger: r.ledger, at: new Date(r.createdAt * 1000).toLocaleString() })
       } else if (r.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {

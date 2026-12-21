@@ -62,6 +62,7 @@ export const fr = {
   'fcfa.help': "Équivalent indicatif, calculé avec un taux que vous saisissez. Ce n'est pas un cours de marché ; les jetons du testnet n'ont aucune valeur.",
   'fcfa.usd': 'FCFA pour 1 USDC / DUSD',
   'fcfa.xlm': 'FCFA pour 1 XLM (facultatif)',
+  'shell.skip': 'Aller au contenu',
   'shell.nav.learn': 'Comment ça marche',
   'shell.offline': 'Vous êtes hors ligne : les cercles ne peuvent pas être lus pour le moment.',
 

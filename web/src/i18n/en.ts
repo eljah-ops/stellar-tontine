@@ -62,6 +62,7 @@ export const en: Record<Key, string> = {
   'fcfa.help': 'Indicative equivalent, computed with a rate you enter. It is not a market price; testnet tokens have no value.',
   'fcfa.usd': 'FCFA per 1 USDC / DUSD',
   'fcfa.xlm': 'FCFA per 1 XLM (optional)',
+  'shell.skip': 'Skip to content',
   'shell.nav.learn': 'How it works',
   'shell.offline': 'You are offline: circles cannot be read right now.',
 
