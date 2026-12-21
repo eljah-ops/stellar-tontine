@@ -1,0 +1,26 @@
+import { useCallback, useState } from 'react'
+import { useToast } from '../components/Toasts'
+import { describeError } from './errors'
+
+/** Exécute une écriture : état « en cours », message de succès (avec hash) ou d'échec lisible. */
+export function useAction() {
+  const toast = useToast()
+  const [pending, setPending] = useState<string | null>(null)
+  const run = useCallback(
+    async <T,>(key: string, label: string, fn: () => Promise<{ hash: string; value: T; simulated: boolean }>) => {
+      setPending(key)
+      try {
+        const r = await fn()
+        toast.success(`${label}${r.simulated ? ' (simulé)' : ''}`, `tx ${r.hash.slice(0, 10)}…${r.hash.slice(-6)}`)
+        return r.value
+      } catch (e) {
+        toast.failure(describeError(e))
+        return undefined
+      } finally {
+        setPending(null)
+      }
+    },
+    [toast],
+  )
+  return { pending, run }
+}
