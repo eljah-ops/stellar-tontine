@@ -40,11 +40,11 @@ export function Member() {
             <div className="fact"><dt>{t('profile.defaults')}</dt><dd className="amount">{p.defaults}</dd></div>
             <div className="fact"><dt>{t('profile.rate')}</dt><dd className="amount">{rate === null ? '—' : `${rate} %`}</dd></div>
           </dl>
-          <p><ReliabilityBadge rounds={p.rounds} defaults={p.defaults} /></p>
+          <p style={{ marginTop: 16 }}><ReliabilityBadge rounds={p.rounds} defaults={p.defaults} /></p>
           <p className="muted">{t('profile.note')}</p>
-          <ul className="members">
+          <ul className="proof-list">
             {p.standings.map((s) => (
-              <li key={s.circle.id} className="member">
+              <li key={s.circle.id} className="stand">
                 <div className="who">
                   <div className="name"><Link to={`/cercle/${s.circle.id}`}>{circleName(s.circle)}</Link></div>
                   <div className="badges">

@@ -77,6 +77,10 @@ Mobile (375 px) and desktop. The interface is in French by default, with an Engl
 | --- | --- | --- |
 | ![Guided tour](docs/screens/mobile-visite-guidee.jpg) | ![Desktop home](docs/screens/desktop-accueil.jpg) | ![Desktop invitation in English](docs/screens/desktop-invitation-en.jpg) |
 
+| On-chain proofs, verified live | Test USDC: guided trustline and faucet link |
+| --- | --- |
+| ![On-chain proofs page](docs/screens/mobile-preuves-onchain.jpg) | ![Token choice with USDC trustline](docs/screens/mobile-usdc-ligne-de-confiance.jpg) |
+
 The app is an installable PWA (manifest, icons, minimal offline home screen).
 
 ## Repository layout

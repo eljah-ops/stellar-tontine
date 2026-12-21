@@ -330,3 +330,9 @@ a.btn { text-decoration: none; }
 .skip { position: absolute; left: var(--s-3); top: -100px; z-index: 100; background: var(--ink); color: var(--paper); border: 0; border-radius: var(--r-m); padding: var(--s-3) var(--s-4); min-height: var(--tap); }
 .skip:focus-visible { top: var(--s-3); outline: 3px solid var(--clay); }
 main:focus { outline: none; }
+.stand { padding: var(--s-3) var(--s-4); background: var(--card); border: 1.5px solid var(--rule); border-radius: var(--r-m); }
+.stand .badges { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.stand .name { font-weight: 700; }
+.proof-row { flex-wrap: wrap; }
+.proof-row > div { min-width: 0; flex: 1 1 220px; }
+.proof-row .chip { white-space: normal; height: auto; }
