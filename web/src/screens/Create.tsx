@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Spinner } from '../components/ui'
 import { IconBack } from '../components/Icons'
 import { useToast } from '../components/Toasts'
+import { Fcfa } from '../components/Fcfa'
 import { TokenHelp } from '../components/TokenHelp'
 import { useContract } from '../contract'
 import { useI18n } from '../i18n'
@@ -177,7 +178,7 @@ export function Create() {
         <p className="notice">{t('create.order')}</p>
 
         <div className="summary" aria-live="polite">
-          <div className="row"><span>{t('create.sum.pot')}</span><span className="amount">{money(pot, tokenInfo)}</span></div>
+          <div className="row"><span>{t('create.sum.pot')}</span><span className="amount">{money(pot, tokenInfo)}<br /><Fcfa amount={pot} token={tokenInfo} /></span></div>
           <div className="row"><span>{t('create.sum.guarantee')}</span><span className="amount">{money(guarantee, tokenInfo)}</span></div>
           <div className="row"><span>{t('create.sum.duration')}</span><span className="amount">{formatDuration(period * members)}</span></div>
         </div>

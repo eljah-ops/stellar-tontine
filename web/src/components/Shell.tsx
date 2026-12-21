@@ -6,6 +6,7 @@ import { displayName } from '../lib/format'
 import { useWallet } from '../wallet/WalletContext'
 import { IconWallet, Logo } from './Icons'
 import { WalletDialog } from './WalletDialog'
+import { RatesEditor } from './Fcfa'
 import { Onboarding } from './Onboarding'
 import { SimPanel } from './SimPanel'
 
@@ -91,6 +92,7 @@ export function Shell() {
         <p>
           <Link to="/decouvrir">{t('shell.nav.learn')}</Link> · <Link to="/preuves">{t('shell.nav.proofs')}</Link>
         </p>
+        <RatesEditor />
         <p>{t('shell.foot1')}</p>
         <p>{t('shell.foot2')}</p>
       </footer>
