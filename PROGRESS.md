@@ -19,7 +19,7 @@
 | 3 | Contrat Soroban + tests | Ibrahima | à valider (PR `feat/contrat-cercle`, voir journal 2026-12-21) | ☐ |
 | 4 | Interface web | Sofia | à valider par les superviseurs (PR `feat/ui-cercle`, contrat simulé : voir journal) | ☐ |
 | 5 | Déploiement testnet + intégration | Ibrahima + Sofia | à faire | ☐ |
-| 6 | Contrôle qualité, README, vidéo optionnelle | Shérif QA | à faire | ☐ |
+| 6 | Contrôle qualité, README, vidéo optionnelle | Shérif QA | en cours (revue du contrat faite : REFUS, voir docs/QA-contrat.md) | ☐ |
 | 7 | Soumission DoraHacks | Superviseurs | à faire | ☐ |
 
 ## Journal
@@ -102,3 +102,4 @@ Les types `Address` sont des adresses Stellar (G… ou C…). Montants `i128` en
 | 19 | `ContributionTooLarge` | Cotisation supérieure au plafond de 10^15 unités de base |
 
 Une signature manquante ou fausse n'est pas un code d'erreur du contrat : l'échec est une erreur d'autorisation de l'hôte (la simulation échoue). Événements (topics = nom + `circle_id`) : `circle_created`, `joined`, `left`, `cancelled`, `started`, `contributed`, `defaulted`, `round_settled`, `claimed`, `completed`.
+- 2026-12-21 : Shérif QA — revue du contrat (PR 4, base `410c7f5`), rapport dans `docs/QA-contrat.md`. **Verdict : REFUS en l'état**, aucun bloquant « fonds perdus ». À corriger : I-2 (période minimale, piège de démarrage), M-1 (dépassement de `deficit`, cercle figé), I-1 (cercle public sans liste d'invités : décision des superviseurs). 19 tests adversariaux ajoutés (`test_adversarial.rs`) : conservation des fonds sur scénarios aléatoires, réentrance, destinataire bloqué, autorisations réelles, étanchéité entre cercles, budget à 12 membres ; 2 tests `#[ignore = "bug: ..."]` décrivent les correctifs attendus. `fmt`, `clippy`, `test` et `stellar contract build` passent. `OrderMode::Random` n'a pas été attaqué (suppression prévue) ; les tests devront être rebasés sur la PR 4 mise à jour.
