@@ -89,7 +89,7 @@ export function Shell() {
       {simulated && <SimPanel />}
       <footer className="foot">
         <p>
-          <Link to="/decouvrir">{t('shell.nav.learn')}</Link>
+          <Link to="/decouvrir">{t('shell.nav.learn')}</Link> · <Link to="/preuves">{t('shell.nav.proofs')}</Link>
         </p>
         <p>{t('shell.foot1')}</p>
         <p>{t('shell.foot2')}</p>

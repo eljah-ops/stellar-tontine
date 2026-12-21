@@ -308,3 +308,13 @@ a.btn { text-decoration: none; }
 @media (display-mode: standalone) { .topbar { padding-top: calc(env(safe-area-inset-top) + var(--s-3)); } }
 .tour-card .ring-wrap { margin: 0 auto; } .tour-card .ring-wrap svg { width: min(56vw, 210px); }
 .tour { margin-bottom: var(--s-6); }
+
+/* ───────────── Preuves, aide jeton, profil ───────────── */
+.proof-list { list-style: none; margin: var(--s-3) 0 var(--s-5); padding: 0; display: grid; gap: var(--s-2); }
+.proof-row { display: flex; justify-content: space-between; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); background: var(--card); border: 1.5px solid var(--rule); border-radius: var(--r-m); }
+.proof-facts { display: grid; gap: 2px; margin: 0; }
+.proof-facts dt { font-size: 0.85rem; color: var(--ink-3); font-weight: 600; margin-top: var(--s-2); }
+.proof-facts dd { margin: 0; overflow-wrap: anywhere; }
+.wrap { overflow-wrap: anywhere; }
+.token-help { display: grid; gap: var(--s-2); margin-top: calc(-1 * var(--s-2)); }
+.token-help p { margin: 0; }

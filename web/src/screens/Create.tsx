@@ -3,10 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Spinner } from '../components/ui'
 import { IconBack } from '../components/Icons'
 import { useToast } from '../components/Toasts'
+import { TokenHelp } from '../components/TokenHelp'
 import { useContract } from '../contract'
 import { useI18n } from '../i18n'
 import { MAX_CONTRIBUTION } from '../contract/mock'
 import { describeError } from '../lib/errors'
+import { money } from '../lib/circle'
 import { formatAmount, formatDuration, parseAmount } from '../lib/format'
 import { useWallet } from '../wallet/WalletContext'
 import { WalletDialog } from '../components/WalletDialog'
@@ -130,6 +132,7 @@ export function Create() {
             ))}
           </div>
         </fieldset>
+        <TokenHelp token={tokenInfo} />
 
         <div className="field">
           <span id="members-label" className="label" style={{ fontWeight: 600 }}>{t('create.members')}</span>
@@ -174,8 +177,8 @@ export function Create() {
         <p className="notice">{t('create.order')}</p>
 
         <div className="summary" aria-live="polite">
-          <div className="row"><span>{t('create.sum.pot')}</span><span className="amount">{formatAmount(pot)} {tokenInfo.symbol}</span></div>
-          <div className="row"><span>{t('create.sum.guarantee')}</span><span className="amount">{formatAmount(guarantee)} {tokenInfo.symbol}</span></div>
+          <div className="row"><span>{t('create.sum.pot')}</span><span className="amount">{money(pot, tokenInfo)}</span></div>
+          <div className="row"><span>{t('create.sum.guarantee')}</span><span className="amount">{money(guarantee, tokenInfo)}</span></div>
           <div className="row"><span>{t('create.sum.duration')}</span><span className="amount">{formatDuration(period * members)}</span></div>
         </div>
 

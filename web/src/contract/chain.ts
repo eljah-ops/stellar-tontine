@@ -37,8 +37,9 @@ const STATUS: Record<number, CircleStatus> = {
 }
 
 export const CHAIN_TOKENS: TokenInfo[] = [
-  { address: CONFIG.nativeSac, symbol: 'XLM', name: 'Stellar Lumens (testnet)', isDemo: false, recommended: true },
-  { address: CONFIG.dusd.sacContractId, symbol: 'DUSD', name: 'Demo dollar (testnet)', isDemo: true },
+  { address: CONFIG.nativeSac, symbol: 'XLM', name: 'Stellar Lumens (testnet)', isDemo: false, recommended: true, decimals: 7 },
+  { address: CONFIG.usdc.sacContractId, symbol: 'USDC', name: 'USD Coin (Circle, testnet)', isDemo: false, decimals: 7, issuer: CONFIG.usdc.issuer, faucetUrl: CONFIG.usdc.faucetUrl },
+  { address: CONFIG.dusd.sacContractId, symbol: 'DUSD', name: 'Demo dollar (testnet)', isDemo: true, decimals: 7, issuer: CONFIG.dusd.issuer },
 ]
 // Option de développement : VITE_EXTRA_TOKEN="SYMBOLE:C…" ajoute un jeton SAC de test (ex. pour une recette).
 const extra = (import.meta.env.VITE_EXTRA_TOKEN as string | undefined)?.split(':')

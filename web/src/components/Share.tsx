@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import type { Circle, Member, TokenInfo } from '../contract/types'
 import { useI18n } from '../i18n'
+import { formatAmount } from '../lib/format'
 import { circleName, guaranteeOf, money } from '../lib/circle'
 import { useToast } from './Toasts'
 import { Dialog } from './ui'
@@ -54,7 +55,7 @@ export function ShareDialog({ circle: c, token, onClose }: { circle: Circle; tok
   const { t } = useI18n()
   const toast = useToast()
   const url = inviteUrl(c.id)
-  const message = t('share.msg', { name: circleName(c), amount: money(c.contribution, token), members: c.maxMembers, url })
+  const message = t('share.msg', { name: circleName(c), amount: token.unresolved ? formatAmount(c.contribution) : money(c.contribution, token), members: c.maxMembers, url })
   return (
     <Dialog title={t('share.title', { name: circleName(c) })} onClose={onClose}>
       <p className="muted">{t('share.lead')}</p>

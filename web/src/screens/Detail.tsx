@@ -9,9 +9,10 @@ import { type Circle, type Member, type RoundStatus, type TokenInfo } from '../c
 import { ShareDialog, InviteCard } from '../components/Share'
 import { useI18n } from '../i18n'
 import { toContractError } from '../lib/errors'
-import { STATUS_CLASS, circleName, statusLabel, guaranteeOf, money, potOf, tokenOf } from '../lib/circle'
+import { STATUS_CLASS, circleName, statusLabel, guaranteeOf, money, potOf } from '../lib/circle'
 import { displayName, formatDuration, formatRemaining, isDemoAlias, shortAddress } from '../lib/format'
 import { useNow, useQuery } from '../lib/hooks'
+import { useToken } from '../lib/tokens'
 import { useAction } from '../lib/useAction'
 import { useWallet } from '../wallet/WalletContext'
 
@@ -62,9 +63,8 @@ function View({ data }: { data: Data }) {
   const { t, tp } = useI18n()
   const [share, setShare] = useState(false)
   const { circle: c, members, round } = data
-  const { client } = useContract()
   const { session } = useWallet()
-  const token = tokenOf(client.tokens, c.token)
+  const token = useToken(c.token)
   const now = useNow()
   const me = session ? members.find((m) => m.address === session.address) : undefined
 

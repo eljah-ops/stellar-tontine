@@ -12,6 +12,13 @@ export const CONFIG = {
   explorerTxUrl: deployments.explorerTxUrl,
   explorerContractUrl: deployments.explorerTxUrl.replace('/tx/', '/contract/'),
   dusd: deployments.dusd,
+  /** USDC de test de Circle (docs/USDC-TESTNET.md) ; faucet : 10 USDC par demande. */
+  usdc: {
+    code: 'USDC',
+    issuer: 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',
+    sacContractId: 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',
+    faucetUrl: 'https://faucet.circle.com',
+  },
   /** SAC du XLM natif : jeton utilisable sans rien émettre (le friendbot en donne). */
   nativeSac: deployments.nativeSacContractId,
   /** Compte public existant sur testnet, utilisé uniquement comme source des simulations (lectures). Jamais signé. */

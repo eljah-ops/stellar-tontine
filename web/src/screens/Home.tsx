@@ -6,7 +6,8 @@ import { CONFIG } from '../config'
 import { useContract } from '../contract'
 import type { Circle } from '../contract/types'
 import { useI18n } from '../i18n'
-import { STATUS_CLASS, circleName, money, statusLabel, tokenOf } from '../lib/circle'
+import { STATUS_CLASS, circleName, money, statusLabel } from '../lib/circle'
+import { useToken } from '../lib/tokens'
 import { useQuery } from '../lib/hooks'
 import { useWallet } from '../wallet/WalletContext'
 
@@ -74,6 +75,7 @@ export function Home() {
             {t('home.proof.explorer')}
           </a>
         )}
+        <Link to="/preuves">{t('shell.nav.proofs')} →</Link>
         <p className="muted">{t('home.proof.honest')}</p>
       </section>
 
@@ -123,9 +125,8 @@ function Section({ title, circles, hint }: { title: string; circles: Circle[]; h
 }
 
 function CircleCard({ c }: { c: Circle }) {
-  const { client } = useContract()
   const { t, tp } = useI18n()
-  const token = tokenOf(client.tokens, c.token)
+  const token = useToken(c.token)
   const progress =
     c.status === 'Active'
       ? t('home.card.round', { a: c.round + 1, b: c.maxMembers })
