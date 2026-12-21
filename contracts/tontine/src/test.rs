@@ -185,7 +185,7 @@ fn evenements_emis() {
 }
 
 #[test]
-fn ordre_join_et_ordre_aleatoire() {
+fn ordre_join_respecte_l_ordre_d_arrivee() {
     let t = setup(5);
     let cid = t.create(5, 0, OrderMode::Join);
     for u in &t.users[1..] {
@@ -195,17 +195,6 @@ fn ordre_join_et_ordre_aleatoire() {
     let order = t.client.get_members(&cid);
     for (i, u) in t.users.iter().enumerate() {
         assert_eq!(order.get(i as u32).unwrap(), *u);
-    }
-
-    let cid = t.create(5, 0, OrderMode::Random);
-    for u in &t.users[1..] {
-        t.client.join(&cid, u);
-    }
-    t.client.start(&cid, &t.users[0]);
-    let order = t.client.get_members(&cid);
-    assert_eq!(order.len(), 5);
-    for u in &t.users {
-        assert!(order.contains(u), "permutation : aucun membre perdu");
     }
 }
 

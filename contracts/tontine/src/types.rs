@@ -1,16 +1,14 @@
 use soroban_sdk::{contracttype, Address, Vec};
 
 /// Ordre de passage des bénéficiaires.
+/// Une seule variante pour l'instant (le tirage au sort a été retiré) ; l'enum est
+/// conservé pour que la signature de `create_circle` et les bindings restent stables.
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OrderMode {
     /// Ordre d'arrivée dans le cercle (déterministe).
     Join = 0,
-    /// Mélange au démarrage via le PRNG de l'environnement.
-    /// Non résistant à la manipulation : pour des groupes d'amis, pas pour de gros enjeux.
-    Random = 1,
 }
-
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Status {

@@ -225,13 +225,9 @@ impl Tontine {
             return Err(Error::NotOpen);
         }
         active_member(&env, circle_id, &caller)?;
-        let mut members = get_members(&env, circle_id);
+        let members = get_members(&env, circle_id);
         if members.len() != circle.max_members {
             return Err(Error::CircleNotFull);
-        }
-        if circle.order_mode == OrderMode::Random {
-            env.prng().shuffle(&mut members);
-            set_members(&env, circle_id, &members);
         }
         circle.status = Status::Active;
         circle.round = 0;
