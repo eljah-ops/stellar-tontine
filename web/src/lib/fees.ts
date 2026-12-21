@@ -4,10 +4,10 @@ import type { ContractClient } from '../contract/client'
 import type { CreateCircleInput } from '../contract/types'
 
 const STROOPS = 10_000_000n
-/** Valeurs mesurées sur le testnet (docs/MESURES.md) : repli quand la simulation n'est pas disponible. */
+/** Valeurs mesurées sur le testnet (docs/MESURES.md : create ≈ 2,25 XLM, join ≈ 0,81 XLM) : repli quand la simulation n'est pas disponible. */
 export const FALLBACK_FEE: Record<'create' | 'join', bigint> = {
   create: 22_500_000n, // ≈ 2,25 XLM
-  join: 8_000_000n, // ≈ 0,8 XLM
+  join: 8_100_000n, // ≈ 0,81 XLM
 }
 
 export interface FeeCheck {
