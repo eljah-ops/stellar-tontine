@@ -15,7 +15,9 @@
     "bindings": "node scripts/gen-bindings.mjs",
     "predemo": "npm run build:client",
     "demo": "node scripts/demo.mjs",
-    "mint-dusd": "node scripts/mint-dusd.mjs"
+    "mint-dusd": "node scripts/mint-dusd.mjs",
+    "mesures": "node scripts/mesures.mjs",
+    "ttl": "node scripts/ttl.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"
