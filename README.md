@@ -63,7 +63,7 @@ npm run bindings                # regenerate the TypeScript bindings
 
 ## Live demo
 
-URL: _to be filled in once the repository is public and GitHub Pages is enabled_ (Settings → Pages → Source: GitHub Actions). The workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) builds `web/` against the real testnet contract on every push to `main` (routing is hash-based, so no 404 on reload). Until then, run it locally (see "Run it"). The [on-chain proofs page](#/preuves) of the app re-reads the key transactions live from the RPC.
+**https://eljah-ops.github.io/stellar-tontine/** — the web app, connected to the real testnet contract. It is deployed by the workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) (run manually from the Actions tab: Pages → Run workflow). Routing is hash-based, so there is no 404 on reload. The [on-chain proofs page](https://eljah-ops.github.io/stellar-tontine/#/preuves) re-reads the key transactions live from the RPC. To run it locally, see "Run it".
 
 ## Screenshots
 
