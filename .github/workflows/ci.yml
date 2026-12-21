@@ -41,8 +41,8 @@ jobs:
       - name: Build wasm
         if: steps.detect.outputs.found == 'true'
         run: |
-          cargo install --locked stellar-cli
-          stellar contract build
+          cargo build --release --target wasm32v1-none --workspace
+          ls target/wasm32v1-none/release/*.wasm
 
   frontend:
     name: Interface web
