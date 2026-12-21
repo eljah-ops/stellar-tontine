@@ -63,6 +63,11 @@ export const en: Record<Key, string> = {
   'fcfa.usd': 'FCFA per 1 USDC / DUSD',
   'fcfa.xlm': 'FCFA per 1 XLM (optional)',
   'shell.skip': 'Skip to content',
+  'fee.create': 'Estimated network fee ≈ {amount} XLM, mostly storing the circle for 180 days.',
+  'fee.join': 'Estimated network fee ≈ {amount} XLM, mostly storing your seat for 180 days.',
+  'fee.live': '(read from the simulation)',
+  'fee.measured': '(measured on testnet)',
+  'fee.short': 'Not enough XLM: you need about {need} XLM (network fee, plus the deposit if the token is XLM), you have {have} XLM. Friendbot gives some on testnet.',
   'shell.nav.learn': 'How it works',
   'shell.offline': 'You are offline: circles cannot be read right now.',
 

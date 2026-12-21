@@ -31,6 +31,12 @@ export interface ContractClient {
   /** Solde du jeton d'un compte (pour avertir avant de cotiser). */
   balanceOf(token: Address, who: Address): Promise<bigint>
 
+  /**
+   * Frais réseau estimés (stroops, 1 XLM = 10^7) d'une écriture coûteuse, lus dans la simulation de la transaction ;
+   * null si l'estimation est indisponible (simulé, compte non financé, solde du jeton insuffisant…).
+   */
+  estimateFee(op: 'create' | 'join', arg: CreateCircleInput | { id: number; who: Address }): Promise<bigint | null>
+
   // Écritures
   createCircle(input: CreateCircleInput): Promise<TxResult<number>>
   join(id: number, who: Address): Promise<TxResult>
