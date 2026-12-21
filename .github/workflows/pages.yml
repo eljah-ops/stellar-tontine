@@ -2,10 +2,10 @@ name: Pages
 
 # Déploiement de la démo en ligne (GitHub Pages). Sans effet tant que le dépôt n'est pas public
 # et que Settings → Pages → Source = « GitHub Actions » n'est pas activé : le job échoue seul,
-# sans toucher au workflow CI. Déclenché uniquement sur main.
+# sans toucher au workflow CI. Lancé à la main (Actions → Pages → Run workflow) pour ne pas afficher d'échec sur main tant que le dépôt est privé.
+# Pour un déploiement automatique à chaque fusion, une fois le dépôt public et Pages activé,
+# ajouter le déclencheur : push: { branches: [main] }.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
