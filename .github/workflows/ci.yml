@@ -41,7 +41,12 @@ jobs:
       - name: Build wasm
         if: steps.detect.outputs.found == 'true'
         run: |
-          cargo build --release --target wasm32v1-none --workspace
+          # Binaire officiel épinglé (le SDK exige `stellar contract build`) ; évite une compilation de plus de 10 min
+          mkdir -p "$RUNNER_TEMP/stellar"
+          curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v30.1.0/stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C "$RUNNER_TEMP/stellar"
+          sudo install "$(find "$RUNNER_TEMP/stellar" -name stellar -type f | head -n1)" /usr/local/bin/stellar
+          stellar --version
+          stellar contract build
           ls target/wasm32v1-none/release/*.wasm
 
   frontend:

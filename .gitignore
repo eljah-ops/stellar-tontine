@@ -24,3 +24,6 @@ identity/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Snapshots générés par les tests Soroban
+test_snapshots/
