@@ -1,0 +1,26 @@
+# Rust / Soroban
+target/
+**/*.rs.bk
+.soroban/
+.stellar/
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Secrets : JAMAIS dans le dépôt (clés Stellar, seeds, tokens)
+.env
+.env.*
+!.env.example
+*.secret
+*.key
+secrets/
+identity/
+
+# Éditeur / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
