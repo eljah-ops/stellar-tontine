@@ -17,6 +17,8 @@ export interface TokenInfo {
   name: string
   /** Vrai pour le jeton de démonstration (jamais présenté comme de l'USDC). */
   isDemo: boolean
+  /** Jeton conseillé pour essayer : le friendbot en donne, aucune ligne de confiance requise. */
+  recommended?: boolean
 }
 
 export interface Circle {
@@ -107,6 +109,8 @@ export type ContractErrorCode =
   | 'ContributionTooLarge'
   // côté client uniquement
   | 'InsufficientBalance'
+  | 'NoTrustline'
+  | 'TokenError'
   | 'NotAuthorized'
   | 'Network'
   | 'Rejected'

@@ -37,6 +37,7 @@ const STATUS: Record<number, CircleStatus> = {
 }
 
 export const CHAIN_TOKENS: TokenInfo[] = [
+  { address: CONFIG.nativeSac, symbol: 'XLM', name: 'Stellar Lumens (testnet)', isDemo: false, recommended: true },
   { address: CONFIG.dusd.sacContractId, symbol: 'DUSD', name: 'Demo dollar (testnet)', isDemo: true },
 ]
 // Option de développement : VITE_EXTRA_TOKEN="SYMBOLE:C…" ajoute un jeton SAC de test (ex. pour une recette).

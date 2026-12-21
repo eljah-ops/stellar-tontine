@@ -12,6 +12,8 @@ export const CONFIG = {
   explorerTxUrl: deployments.explorerTxUrl,
   explorerContractUrl: deployments.explorerTxUrl.replace('/tx/', '/contract/'),
   dusd: deployments.dusd,
+  /** SAC du XLM natif : jeton utilisable sans rien émettre (le friendbot en donne). */
+  nativeSac: deployments.nativeSacContractId,
   /** Compte public existant sur testnet, utilisé uniquement comme source des simulations (lectures). Jamais signé. */
   readSource: deployments.dusd.issuer,
 }

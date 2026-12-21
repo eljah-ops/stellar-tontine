@@ -33,7 +33,7 @@ export function Create() {
   const { t } = useI18n()
 
   const [amountText, setAmountText] = useState('25')
-  const [token, setToken] = useState(client.tokens[0].address)
+  const [token, setToken] = useState((client.tokens.find((x) => x.recommended) ?? client.tokens[0]).address)
   const [members, setMembers] = useState(5)
   const [period, setPeriod] = useState(604_800)
   const [grace, setGrace] = useState(86_400)
@@ -124,7 +124,7 @@ export function Create() {
                 <input type="radio" name="token" checked={token === tk.address} onChange={() => setToken(tk.address)} />
                 <div>
                   <b>{tk.symbol}</b>
-                  <small>{tk.isDemo ? t('create.token.demo') : t('create.token.usdc')}</small>
+                  <small>{tk.recommended ? t('create.token.recommended') : tk.isDemo ? t('create.token.demo') : t('create.token.usdc')}</small>
                 </div>
               </label>
             ))}

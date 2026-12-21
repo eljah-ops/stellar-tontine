@@ -20,6 +20,8 @@ export function Onboarding() {
   const [busy, setBusy] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const address = session?.address
+  const dismissKey = `cercle.onb.${address}`
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(dismissKey) === '1')
   const status = useQuery(async () => (address ? fetchAccountStatus(address) : null), [address])
   const dusd = useQuery(async () => (address ? client.balanceOf(CONFIG.dusd.sacContractId, address) : 0n), [client, address])
 
@@ -28,7 +30,7 @@ export function Onboarding() {
   const st = status.data
   const bal = dusd.data ?? 0n
   const ready = !!st?.funded && st.trustline && bal > 0n
-  if (ready || !st) return null
+  if (ready || !st || (dismissed && st.funded)) return null
 
   async function act(key: string, fn: () => Promise<unknown>, ok: string) {
     setBusy(key)
@@ -49,6 +51,7 @@ export function Onboarding() {
     <section className="card onboarding" aria-labelledby="onb-title" style={{ marginBottom: 24 }}>
       <p className="eyebrow">{t('onb.step', { n: st.funded ? (st.trustline ? 3 : 2) : 1 })}</p>
       <h2 id="onb-title">{t('onb.title')}</h2>
+      {st.funded && <p className="notice">{t('onb.optional')}</p>}
       <ol className="steps">
         <li className={st.funded ? 'done' : ''}>
           <div>
@@ -72,7 +75,7 @@ export function Onboarding() {
             <span className="chip chip-active"><IconCheck width={12} height={12} /> {t('onb.2.accepted')}</span>
           ) : (
             <button className="btn btn-small btn-primary" disabled={!!busy || !st.funded} onClick={() => act('trust', () => addDusdTrustline(address), t('onb.2.done'))}>
-              {busy === 'trust' && <Spinner />} Accepter DUSD
+              {busy === 'trust' && <Spinner />} {t('onb.2.button_label')}
             </button>
           )}
         </li>
@@ -97,6 +100,17 @@ export function Onboarding() {
           {bal > 0n && <span className="chip chip-active"><IconCheck width={12} height={12} /> {formatAmount(bal)} DUSD</span>}
         </li>
       </ol>
+      {st.funded && (
+        <button
+          className="btn btn-small"
+          onClick={() => {
+            localStorage.setItem(dismissKey, '1')
+            setDismissed(true)
+          }}
+        >
+          {t('onb.dismiss')}
+        </button>
+      )}
     </section>
   )
 }
