@@ -1,12 +1,8 @@
 import type { Circle, CircleStatus, TokenInfo } from '../contract/types'
+import { t } from '../i18n'
 import { formatAmount } from './format'
 
-export const STATUS_LABEL: Record<CircleStatus, string> = {
-  Open: 'Ouvert',
-  Active: 'En cours',
-  Completed: 'Terminé',
-  Cancelled: 'Annulé',
-}
+export const statusLabel = (s: CircleStatus) => t(`status.${s}`)
 export const STATUS_CLASS: Record<CircleStatus, string> = {
   Open: 'chip-open',
   Active: 'chip-active',
@@ -14,10 +10,10 @@ export const STATUS_CLASS: Record<CircleStatus, string> = {
   Cancelled: 'chip-cancel',
 }
 
-export const circleName = (c: Pick<Circle, 'id'>) => `Cercle n°${c.id + 1}`
+export const circleName = (c: Pick<Circle, 'id'>) => t('circle.name', { n: c.id + 1 })
 
 export function tokenOf(tokens: TokenInfo[], address: string): TokenInfo {
-  return tokens.find((t) => t.address === address) ?? { address, symbol: `jeton ${address.slice(0, 4)}…${address.slice(-4)}`, name: 'Jeton non répertorié', isDemo: false }
+  return tokens.find((t) => t.address === address) ?? { address, symbol: `token ${address.slice(0, 4)}…${address.slice(-4)}`, name: 'Unlisted token', isDemo: false }
 }
 
 export const money = (v: bigint, t: TokenInfo) => `${formatAmount(v)}\u00a0${t.symbol}`

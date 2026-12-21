@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
 interface ToastItem {
@@ -14,6 +15,7 @@ interface Api {
 const Ctx = createContext<Api | null>(null)
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { t: tr } = useI18n()
   const [items, setItems] = useState<ToastItem[]>([])
   const push = useCallback((t: Omit<ToastItem, 'id'>) => {
     const id = Date.now() + Math.random()
@@ -39,7 +41,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <br />
                 {t.href ? (
                   <a href={t.href} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>
-                    <code>{t.detail}</code> · voir sur l'explorateur ↗
+                    <code>{t.detail}</code> · {tr('detail.explorer')}
                   </a>
                 ) : (
                   <code>{t.detail}</code>

@@ -1,4 +1,5 @@
 import { useContract } from '../contract'
+import { useI18n } from '../i18n'
 import { useNow } from '../lib/hooks'
 import { formatDate } from '../lib/format'
 import { toStroops } from '../contract/mock'
@@ -9,21 +10,21 @@ import { useToast } from './Toasts'
 export function SimPanel() {
   const { client, sim } = useContract()
   const { session } = useWallet()
+  const { t } = useI18n()
   const now = useNow()
   const toast = useToast()
   if (!sim) return null
   const steps: [string, number][] = [
-    ['+1 heure', 3600],
-    ['+1 jour', 86_400],
-    ['+1 semaine', 604_800],
+    [t('sim.h'), 3600],
+    [t('sim.d'), 86_400],
+    [t('sim.w'), 604_800],
   ]
   return (
     <section className="simpanel" aria-labelledby="sim-title">
       <div>
-        <h2 id="sim-title">Outils de démonstration</h2>
+        <h2 id="sim-title">{t('sim.title')}</h2>
         <p className="muted" style={{ fontSize: '0.9rem' }}>
-          Horloge simulée : <span className="num">{formatDate(now)}</span>. Avancez le temps pour provoquer
-          échéances, délais de grâce et défauts.
+          {t('sim.clock', { date: formatDate(now) })}
         </p>
       </div>
       <div className="row">
@@ -35,16 +36,16 @@ export function SimPanel() {
       </div>
       {session && (
         <div className="row">
-          {client.tokens.map((t) => (
+          {client.tokens.map((tk) => (
             <button
-              key={t.address}
+              key={tk.address}
               className="btn btn-small"
               onClick={() => {
-                sim.faucet(t.address, session.address, toStroops(100))
-                toast.success(`+100 ${t.symbol} simulés sur votre compte`)
+                sim.faucet(tk.address, session.address, toStroops(100))
+                toast.success(t('sim.faucet.done', { symbol: tk.symbol }))
               }}
             >
-              +100 {t.symbol} (faucet simulée)
+              {t('sim.faucet', { symbol: tk.symbol })}
             </button>
           ))}
         </div>

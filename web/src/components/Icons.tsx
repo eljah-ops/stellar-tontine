@@ -48,3 +48,13 @@ export function EmptyRing() {
     </svg>
   )
 }
+
+export const IconShare = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6" /></svg>
+)
+export const IconWhatsApp = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><path d="M4 20l1.2-4A8 8 0 1 1 8 18.8L4 20z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.3-1.8-1-.8.6a3 3 0 0 1-1.4-1.4l.6-.8-1-1.8L9 9.5z" fill="currentColor" stroke="none" /></svg>
+)
+export const IconCopy = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><rect x="8" y="8" width="11" height="11" rx="2.5" /><path d="M16 8V6.5A2.5 2.5 0 0013.5 4h-7A2.5 2.5 0 004 6.5v7A2.5 2.5 0 006.5 16H8" /></svg>
+)

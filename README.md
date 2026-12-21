@@ -61,6 +61,20 @@ stellar contract build          # needs the Stellar CLI 30.x
 npm run bindings                # regenerate the TypeScript bindings
 ```
 
+## Screenshots
+
+Mobile (375 px) and desktop. The interface is in French by default, with an English switch (FR/EN button, choice kept locally).
+
+| Invitation link landing | Share: WhatsApp, link, QR code | Home with on-chain proof |
+| --- | --- | --- |
+| ![Invitation landing](docs/screens/mobile-invitation.jpg) | ![Share dialog with QR code](docs/screens/mobile-partage-qr.jpg) | ![Home with the circle counter and the contract link](docs/screens/mobile-accueil-preuve-onchain.jpg) |
+
+| Guided tour of a demo circle | Desktop home | Desktop invitation (English) |
+| --- | --- | --- |
+| ![Guided tour](docs/screens/mobile-visite-guidee.jpg) | ![Desktop home](docs/screens/desktop-accueil.jpg) | ![Desktop invitation in English](docs/screens/desktop-invitation-en.jpg) |
+
+The app is an installable PWA (manifest, icons, minimal offline home screen).
+
 ## Repository layout
 
 ```

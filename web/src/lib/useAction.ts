@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useCallback, useState } from 'react'
 import { useToast } from '../components/Toasts'
 import { describeError } from './errors'
@@ -11,7 +12,7 @@ export function useAction() {
       setPending(key)
       try {
         const r = await fn()
-        toast.success(`${label}${r.simulated ? ' (simulé)' : ''}`, `tx ${r.hash.slice(0, 10)}…${r.hash.slice(-6)}`, r.explorerUrl)
+        toast.success(`${label}${r.simulated ? t('detail.tx.simulated') : ''}`, `tx ${r.hash.slice(0, 10)}…${r.hash.slice(-6)}`, r.explorerUrl)
         return r.value
       } catch (e) {
         toast.failure(describeError(e))

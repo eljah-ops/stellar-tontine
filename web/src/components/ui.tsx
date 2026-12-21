@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useI18n } from '../i18n'
 import { describeError } from '../lib/errors'
 import { EmptyRing } from './Icons'
 
@@ -18,13 +19,14 @@ export function EmptyState({ title, children, action }: { title: string; childre
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { t } = useI18n()
   return (
     <div className="state" role="alert">
-      <h2>Impossible de charger</h2>
+      <h2>{t('home.error.title')}</h2>
       <p>{describeError(error)}</p>
       {onRetry && (
         <button className="btn" onClick={onRetry}>
-          Réessayer
+          {t('common.retry')}
         </button>
       )}
     </div>
@@ -32,8 +34,9 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 }
 
 export function Skeletons({ n = 3, className = 'sk-card' }: { n?: number; className?: string }) {
+  const { t } = useI18n()
   return (
-    <div className="grid" aria-busy="true" aria-label="Chargement">
+    <div className="grid" aria-busy="true" aria-label={t('common.loading')}>
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className={`skeleton ${className}`} />
       ))}

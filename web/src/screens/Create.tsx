@@ -4,6 +4,7 @@ import { Spinner } from '../components/ui'
 import { IconBack } from '../components/Icons'
 import { useToast } from '../components/Toasts'
 import { useContract } from '../contract'
+import { useI18n } from '../i18n'
 import { MAX_CONTRIBUTION } from '../contract/mock'
 import { describeError } from '../lib/errors'
 import { formatAmount, formatDuration, parseAmount } from '../lib/format'
@@ -11,24 +12,25 @@ import { useWallet } from '../wallet/WalletContext'
 import { WalletDialog } from '../components/WalletDialog'
 
 const PERIODS = [
-  { v: 60, label: '1 minute', note: 'minimum, démo rapide' },
-  { v: 86_400, label: '1 jour' },
-  { v: 604_800, label: '1 semaine' },
-  { v: 1_209_600, label: '2 semaines' },
-  { v: 2_592_000, label: '30 jours' },
-]
+  { v: 60, k: 'create.period.min' },
+  { v: 86_400, k: 'create.period.day' },
+  { v: 604_800, k: 'create.period.week' },
+  { v: 1_209_600, k: 'create.period.2weeks' },
+  { v: 2_592_000, k: 'create.period.month' },
+] as const
 const GRACES = [
-  { v: 30, label: '30 secondes (minimum, démo)' },
-  { v: 3600, label: '1 heure' },
-  { v: 86_400, label: '1 jour' },
-  { v: 259_200, label: '3 jours' },
-]
+  { v: 30, k: 'create.grace.30s' },
+  { v: 3600, k: 'create.grace.1h' },
+  { v: 86_400, k: 'create.grace.1d' },
+  { v: 259_200, k: 'create.grace.3d' },
+] as const
 
 export function Create() {
   const { client } = useContract()
   const { session } = useWallet()
   const navigate = useNavigate()
   const toast = useToast()
+  const { t } = useI18n()
 
   const [amountText, setAmountText] = useState('25')
   const [token, setToken] = useState(client.tokens[0].address)
@@ -43,13 +45,13 @@ export function Create() {
   const contribution = parseAmount(amountText)
   const amountError =
     contribution === null
-      ? 'Entrez un montant valide, par exemple 25 ou 12,5 (7 décimales au maximum).'
+      ? t('create.amount.invalid')
       : contribution <= 0n
-        ? 'Le montant doit être supérieur à zéro.'
+        ? t('create.amount.positive')
         : contribution > MAX_CONTRIBUTION
-          ? `La cotisation ne peut pas dépasser ${formatAmount(MAX_CONTRIBUTION)} par tour.`
+          ? t('create.amount.max', { max: formatAmount(MAX_CONTRIBUTION) })
           : null
-  const tokenInfo = client.tokens.find((t) => t.address === token)!
+  const tokenInfo = client.tokens.find((tk) => tk.address === token)!
   const maxMult = members - 1
   const safeMult = Math.max(1, Math.min(mult, maxMult))
   const pot = contribution && contribution > 0n ? contribution * BigInt(members) : 0n
@@ -75,7 +77,7 @@ export function Create() {
         guaranteeMult: safeMult,
         orderMode: 'Join',
       })
-      toast.success(`Cercle créé${r.simulated ? ' (simulé)' : ''}`, `tx ${r.hash.slice(0, 10)}…${r.hash.slice(-6)}`, r.explorerUrl)
+      toast.success(`${t('create.done')}${r.simulated ? t('detail.tx.simulated') : ''}`, `tx ${r.hash.slice(0, 10)}…${r.hash.slice(-6)}`, r.explorerUrl)
       navigate(`/cercle/${r.value}`)
     } catch (err) {
       toast.failure(describeError(err))
@@ -87,12 +89,12 @@ export function Create() {
   return (
     <>
       <Link to="/" className="back">
-        <IconBack /> Cercles
+        <IconBack /> {t('common.back')}
       </Link>
-      <h1 style={{ margin: '8px 0 24px' }}>Créer un cercle</h1>
+      <h1 style={{ margin: '8px 0 24px' }}>{t('create.title')}</h1>
       <form className="form" onSubmit={submit} noValidate>
         <div className="field">
-          <label htmlFor="amount">Cotisation par membre et par tour</label>
+          <label htmlFor="amount">{t('create.amount.label')}</label>
           <div className="input-unit">
             <input
               id="amount"
@@ -107,7 +109,7 @@ export function Create() {
             <span>{tokenInfo.symbol}</span>
           </div>
           <span id="amount-help" className="hint">
-            Chaque membre verse ce montant à chaque tour, y compris le bénéficiaire.
+            {t('create.amount.help')}
           </span>
           <span id="amount-err" className="err" role={touched && amountError ? 'alert' : undefined}>
             {touched && amountError}
@@ -115,14 +117,14 @@ export function Create() {
         </div>
 
         <fieldset className="field">
-          <legend className="label">Jeton</legend>
+          <legend className="label">{t('create.token')}</legend>
           <div className="choices two">
-            {client.tokens.map((t) => (
-              <label key={t.address} className="choice">
-                <input type="radio" name="token" checked={token === t.address} onChange={() => setToken(t.address)} />
+            {client.tokens.map((tk) => (
+              <label key={tk.address} className="choice">
+                <input type="radio" name="token" checked={token === tk.address} onChange={() => setToken(tk.address)} />
                 <div>
-                  <b>{t.symbol}</b>
-                  <small>{t.isDemo ? 'Jeton de démonstration, sans valeur' : 'Dollar numérique de test (testnet)'}</small>
+                  <b>{tk.symbol}</b>
+                  <small>{tk.isDemo ? t('create.token.demo') : t('create.token.usdc')}</small>
                 </div>
               </label>
             ))}
@@ -130,59 +132,56 @@ export function Create() {
         </fieldset>
 
         <div className="field">
-          <span id="members-label" className="label" style={{ fontWeight: 600 }}>Nombre de membres</span>
+          <span id="members-label" className="label" style={{ fontWeight: 600 }}>{t('create.members')}</span>
           <div className="stepper" role="group" aria-labelledby="members-label">
-            <button type="button" aria-label="Un membre de moins" disabled={members <= 3} onClick={() => setMembers((m) => m - 1)}>−</button>
+            <button type="button" aria-label={t('create.members.less')} disabled={members <= 3} onClick={() => setMembers((m) => m - 1)}>−</button>
             <output aria-live="polite">{members}</output>
-            <button type="button" aria-label="Un membre de plus" disabled={members >= 12} onClick={() => setMembers((m) => m + 1)}>+</button>
+            <button type="button" aria-label={t('create.members.more')} disabled={members >= 12} onClick={() => setMembers((m) => m + 1)}>+</button>
           </div>
-          <span className="hint">Entre 3 et 12. Le cercle dure autant de tours que de membres.</span>
+          <span className="hint">{t('create.members.help')}</span>
         </div>
 
         <div className="field">
-          <span id="mult-label" className="label" style={{ fontWeight: 600 }}>Caution</span>
+          <span id="mult-label" className="label" style={{ fontWeight: 600 }}>{t('create.guarantee')}</span>
           <div className="stepper" role="group" aria-labelledby="mult-label">
-            <button type="button" aria-label="Caution moins élevée" disabled={safeMult <= 1} onClick={() => setMult(safeMult - 1)}>−</button>
+            <button type="button" aria-label={t('create.guarantee.less')} disabled={safeMult <= 1} onClick={() => setMult(safeMult - 1)}>−</button>
             <output aria-live="polite">{safeMult} ×</output>
-            <button type="button" aria-label="Caution plus élevée" disabled={safeMult >= maxMult} onClick={() => setMult(safeMult + 1)}>+</button>
+            <button type="button" aria-label={t('create.guarantee.more')} disabled={safeMult >= maxMult} onClick={() => setMult(safeMult + 1)}>+</button>
           </div>
-          <span className="hint">
-            Minimum 1 ×. Déposée à l'entrée, elle couvre jusqu'à {safeMult} tour{safeMult > 1 ? 's' : ''} manqué{safeMult > 1 ? 's' : ''} et
-            revient à la fin du cercle. Plus elle est élevée, moins un défaut pénalise le groupe.
-          </span>
+          <span className="hint">{t('create.guarantee.help', { n: safeMult })}</span>
         </div>
 
         <div className="field">
-          <label htmlFor="period">Durée d'un tour</label>
+          <label htmlFor="period">{t('create.period')}</label>
           <select id="period" value={period} onChange={(e) => setPeriod(Number(e.target.value))}>
             {PERIODS.map((p) => (
               <option key={p.v} value={p.v}>
-                {p.label}{p.note ? ` (${p.note})` : ''}
+                {t(p.k)}
               </option>
             ))}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="grace">Délai de grâce après l'échéance</label>
+          <label htmlFor="grace">{t('create.grace')}</label>
           <select id="grace" value={grace} onChange={(e) => setGrace(Number(e.target.value))}>
             {GRACES.map((p) => (
-              <option key={p.v} value={p.v}>{p.label}</option>
+              <option key={p.v} value={p.v}>{t(p.k)}</option>
             ))}
           </select>
-          <span className="hint">Passé ce délai, un membre qui n'a pas payé est en défaut.</span>
+          <span className="hint">{t('create.grace.help')}</span>
         </div>
 
-        <p className="notice">Les bénéficiaires reçoivent la cagnotte dans l'ordre d'arrivée au cercle : l'ordre est figé au démarrage et vérifiable par tous.</p>
+        <p className="notice">{t('create.order')}</p>
 
         <div className="summary" aria-live="polite">
-          <div className="row"><span>Cagnotte reçue à chaque tour</span><span className="amount">{formatAmount(pot)} {tokenInfo.symbol}</span></div>
-          <div className="row"><span>Caution à déposer maintenant</span><span className="amount">{formatAmount(guarantee)} {tokenInfo.symbol}</span></div>
-          <div className="row"><span>Durée totale</span><span className="amount">{formatDuration(period * members)}</span></div>
+          <div className="row"><span>{t('create.sum.pot')}</span><span className="amount">{formatAmount(pot)} {tokenInfo.symbol}</span></div>
+          <div className="row"><span>{t('create.sum.guarantee')}</span><span className="amount">{formatAmount(guarantee)} {tokenInfo.symbol}</span></div>
+          <div className="row"><span>{t('create.sum.duration')}</span><span className="amount">{formatDuration(period * members)}</span></div>
         </div>
 
         <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
           {busy && <Spinner />}
-          {session ? 'Créer le cercle' : 'Connecter un portefeuille pour créer'}
+          {session ? t('create.submit') : t('create.submit.connect')}
         </button>
       </form>
       {connect && <WalletDialog simulated={client.mode === 'mock'} onClose={() => setConnect(false)} />}

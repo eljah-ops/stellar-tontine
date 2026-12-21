@@ -10,6 +10,7 @@ export const CONFIG = {
   networkPassphrase: deployments.networkPassphrase,
   friendbotUrl: deployments.friendbotUrl,
   explorerTxUrl: deployments.explorerTxUrl,
+  explorerContractUrl: deployments.explorerTxUrl.replace('/tx/', '/contract/'),
   dusd: deployments.dusd,
   /** Compte public existant sur testnet, utilisé uniquement comme source des simulations (lectures). Jamais signé. */
   readSource: deployments.dusd.issuer,

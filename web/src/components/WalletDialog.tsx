@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DEMO_ACCOUNTS } from '../contract/mock'
+import { useI18n } from '../i18n'
 import { describeError } from '../lib/errors'
 import { shortAddress } from '../lib/format'
 import { useWallet } from '../wallet/WalletContext'
@@ -8,6 +9,7 @@ import { IconWallet } from './Icons'
 
 export function WalletDialog({ onClose, simulated }: { onClose: () => void; simulated: boolean }) {
   const { session, connectWallet, connectDemo, connectLocal, connecting, disconnect } = useWallet()
+  const { t } = useI18n()
   const [error, setError] = useState<string | null>(null)
 
   async function useRealWallet() {
@@ -23,13 +25,13 @@ export function WalletDialog({ onClose, simulated }: { onClose: () => void; simu
   }
 
   return (
-    <Dialog title="Se connecter" onClose={onClose}>
+    <Dialog title={t('wallet.title')} onClose={onClose}>
       <p className="muted">
-        Votre portefeuille signe chaque action : l'application ne vous demande jamais votre clé secrète.
+        {t('wallet.lead')}
       </p>
       <button className="btn btn-ink btn-block" onClick={useRealWallet} disabled={connecting}>
         {connecting ? <Spinner /> : <IconWallet width={20} height={20} />}
-        {session ? 'Changer de portefeuille Stellar' : 'Choisir un portefeuille Stellar'}
+        {session ? t('wallet.change') : t('wallet.choose')}
       </button>
       {error && (
         <p className="alert" role="alert">
@@ -38,10 +40,9 @@ export function WalletDialog({ onClose, simulated }: { onClose: () => void; simu
       )}
       {!simulated && (
         <div style={{ display: 'grid', gap: 8 }}>
-          <h3>Pas d'extension de portefeuille ?</h3>
+          <h3>{t('wallet.no_ext')}</h3>
           <p className="warnbox" role="note">
-            <b>Clé jetable, ne jamais y mettre de vrais fonds.</b> Ce compte de test est généré dans votre navigateur et sa
-            clé reste dans cet onglet (sessionStorage). Il ne fonctionne que sur le testnet et disparaît à la fermeture de l'onglet.
+            <b>{t('wallet.local.warn').split('. ')[0]}.</b> {t('wallet.local.warn').split('. ').slice(1).join('. ')}
           </p>
           <button
             className="btn btn-block"
@@ -50,16 +51,16 @@ export function WalletDialog({ onClose, simulated }: { onClose: () => void; simu
               onClose()
             }}
           >
-            Utiliser un compte de test local
+            {t('wallet.local.button')}
           </button>
         </div>
       )}
       {simulated && (
         <>
           <div>
-            <h3>Ou agir en tant que membre de démonstration</h3>
+            <h3>{t('wallet.demo.title')}</h3>
             <p className="muted" style={{ fontSize: '0.9rem', marginTop: 4 }}>
-              Mode simulé : comptes fictifs, déjà approvisionnés. Changez de compte pour jouer chaque rôle.
+              {t('wallet.demo.body')}
             </p>
           </div>
           <div className="accounts">
@@ -91,11 +92,11 @@ export function WalletDialog({ onClose, simulated }: { onClose: () => void; simu
             onClose()
           }}
         >
-          Se déconnecter
+          {t('wallet.disconnect')}
         </button>
       )}
       <button className="btn btn-small" onClick={onClose}>
-        Fermer
+        {t('common.close')}
       </button>
     </Dialog>
   )
