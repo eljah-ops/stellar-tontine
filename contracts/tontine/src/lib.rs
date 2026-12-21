@@ -473,3 +473,7 @@ impl Tontine {
 mod test;
 #[cfg(test)]
 mod test_adversarial;
+#[cfg(test)]
+mod test_menaces;
+#[cfg(test)]
+mod test_proprietes;
