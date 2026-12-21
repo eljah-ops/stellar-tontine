@@ -4,13 +4,14 @@ import { Spinner } from '../components/ui'
 import { IconBack } from '../components/Icons'
 import { useToast } from '../components/Toasts'
 import { useContract } from '../contract'
+import { MAX_CONTRIBUTION } from '../contract/mock'
 import { describeError } from '../lib/errors'
 import { formatAmount, formatDuration, parseAmount } from '../lib/format'
 import { useWallet } from '../wallet/WalletContext'
 import { WalletDialog } from '../components/WalletDialog'
 
 const PERIODS = [
-  { v: 60, label: '1 minute', note: 'démo rapide' },
+  { v: 60, label: '1 minute', note: 'minimum, démo rapide' },
   { v: 86_400, label: '1 jour' },
   { v: 604_800, label: '1 semaine' },
   { v: 1_209_600, label: '2 semaines' },
@@ -45,10 +46,12 @@ export function Create() {
       ? 'Entrez un montant valide, par exemple 25 ou 12,5 (7 décimales au maximum).'
       : contribution <= 0n
         ? 'Le montant doit être supérieur à zéro.'
-        : null
+        : contribution > MAX_CONTRIBUTION
+          ? `La cotisation ne peut pas dépasser ${formatAmount(MAX_CONTRIBUTION)} par tour.`
+          : null
   const tokenInfo = client.tokens.find((t) => t.address === token)!
   const maxMult = members - 1
-  const safeMult = Math.min(mult, maxMult)
+  const safeMult = Math.max(1, Math.min(mult, maxMult))
   const pot = contribution && contribution > 0n ? contribution * BigInt(members) : 0n
   const guarantee = contribution && contribution > 0n ? contribution * BigInt(safeMult) : 0n
 
@@ -139,12 +142,12 @@ export function Create() {
         <div className="field">
           <span id="mult-label" className="label" style={{ fontWeight: 600 }}>Caution</span>
           <div className="stepper" role="group" aria-labelledby="mult-label">
-            <button type="button" aria-label="Caution moins élevée" disabled={safeMult <= 0} onClick={() => setMult(safeMult - 1)}>−</button>
+            <button type="button" aria-label="Caution moins élevée" disabled={safeMult <= 1} onClick={() => setMult(safeMult - 1)}>−</button>
             <output aria-live="polite">{safeMult} ×</output>
             <button type="button" aria-label="Caution plus élevée" disabled={safeMult >= maxMult} onClick={() => setMult(safeMult + 1)}>+</button>
           </div>
           <span className="hint">
-            Déposée à l'entrée, elle couvre {safeMult === 0 ? 'aucun tour manqué' : `jusqu'à ${safeMult} tour${safeMult > 1 ? 's' : ''} manqué${safeMult > 1 ? 's' : ''}`} et
+            Minimum 1 ×. Déposée à l'entrée, elle couvre jusqu'à {safeMult} tour{safeMult > 1 ? 's' : ''} manqué{safeMult > 1 ? 's' : ''} et
             revient à la fin du cercle. Plus elle est élevée, moins un défaut pénalise le groupe.
           </span>
         </div>

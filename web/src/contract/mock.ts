@@ -55,6 +55,8 @@ export const MOCK_TOKENS: TokenInfo[] = [
 ]
 
 const UNIT = 10_000_000n
+/** Plafond de cotisation : valeur provisoire, à aligner sur « Interface gelée » (PROGRESS.md) dès qu'Ibrahima la publie. */
+export const MAX_CONTRIBUTION = 1_000_000n * UNIT
 export const toStroops = (n: number): bigint => BigInt(Math.round(n * 1e7))
 
 interface MemberState {
@@ -209,6 +211,10 @@ export class MockContract implements ContractClient, SimulatedControls {
     if (i.contribution <= 0n)
       throw new ContractError('InvalidParams', 'La cotisation doit être positive.')
     if (i.period < 60) throw new ContractError('InvalidParams', 'Un tour dure au moins 1 minute.')
+    if (i.contribution > MAX_CONTRIBUTION)
+      throw new ContractError('InvalidParams', `La cotisation dépasse le plafond autorisé (${MAX_CONTRIBUTION / UNIT} par tour).`)
+    if (i.guaranteeMult < 1)
+      throw new ContractError('InvalidParams', 'La caution minimale est de 1 × la cotisation.')
     if (i.guaranteeMult < 0 || i.guaranteeMult > i.maxMembers - 1)
       throw new ContractError('InvalidParams', 'Caution trop élevée pour ce nombre de membres.')
     const c: CircleState = {
@@ -449,7 +455,7 @@ export class MockContract implements ContractClient, SimulatedControls {
     this.createSync({
       creator: long,
       token: usdc,
-      contribution: toStroops(9_999_999.1234567),
+      contribution: toStroops(99_999.1234567),
       maxMembers: 12,
       period: 60,
       grace: 60,
