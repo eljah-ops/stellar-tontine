@@ -336,3 +336,8 @@ main:focus { outline: none; }
 .proof-row { flex-wrap: wrap; }
 .proof-row > div { min-width: 0; flex: 1 1 220px; }
 .proof-row .chip { white-space: normal; height: auto; }
+
+.reminders { display: grid; gap: var(--s-3); margin-top: var(--s-4); }
+.reminders p { margin: 0; }
+.remind-next { display: flex; gap: var(--s-2); align-items: center; }
+.remind-actions { display: grid; gap: var(--s-2); }

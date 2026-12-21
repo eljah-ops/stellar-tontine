@@ -81,6 +81,10 @@ Mobile (375 px) and desktop. The interface is in French by default, with an Engl
 | --- | --- |
 | ![On-chain proofs page](docs/screens/mobile-preuves-onchain.jpg) | ![Token choice with USDC trustline](docs/screens/mobile-usdc-ligne-de-confiance.jpg) |
 
+Reminders (no server): the circle page shows the next deadline, an `.ics` calendar file with 24 h and 1 h alarms, a WhatsApp reminder for the group and optional local notifications.
+
+![Reminders block on a running circle](docs/screens/desktop-rappels.jpg)
+
 The app is an installable PWA (manifest, icons, minimal offline home screen).
 
 ## Repository layout
