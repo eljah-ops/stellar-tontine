@@ -1,0 +1,22 @@
+{
+  "name": "tontine-client",
+  "version": "0.1.0",
+  "description": "Client TypeScript du contrat de tontine (généré par `npm run bindings` à la racine, ne pas éditer src/index.ts à la main).",
+  "type": "module",
+  "exports": "./dist/index.js",
+  "typings": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0",
+    "buffer": "6.0.3"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.2"
+  }
+}

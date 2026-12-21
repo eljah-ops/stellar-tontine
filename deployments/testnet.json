@@ -1,0 +1,24 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "friendbotUrl": "https://friendbot.stellar.org",
+  "explorerTxUrl": "https://stellar.expert/explorer/testnet/tx/",
+  "tontine": {
+    "contractId": "CBLGC5PRDYTUERYK7WZJZH5P2RWW74PT6JF4LRYX65CV5R7SDJK7F7LT",
+    "wasmHash": "4f458e7dc588005d47abff4cd93bee6d1fe9a77b8cca9411952adea01a712500",
+    "uploadTx": "2f5668f2cff29fd35d255003b384999516406b2ecc453c4925326508eb8f27cd",
+    "deployTx": "42632185cd9efa7b2d403df48bcc269c5eba2c5c549eabc0d9e753feb6bcbeb9",
+    "sorobanSdk": "30.1.0",
+    "note": "Wasm construit depuis contracts/tontine (main) ; son SHA-256 est le hash Wasm ci-dessus."
+  },
+  "dusd": {
+    "code": "DUSD",
+    "issuer": "GAIEQ3XSV44WQG4EAHQLYQ4AOBQLBJ4DPPEOJGSXIWTLIWIKXATTTPGN",
+    "sacContractId": "CBSJ2DRJRORVDMKDJHV4A7PXHLSS73OWTTZOYL6U7D4UURVWELVWL55J",
+    "deployTx": "f841c10f46d670365ed3cda142ff43abed328ae9ba73b668b40581a80545b738",
+    "decimals": 7,
+    "note": "Jeton de démonstration, sans valeur, émis sans drapeaux (ni AUTH_REQUIRED, ni clawback). La clé de l'émetteur n'est pas dans le dépôt. `npm run demo` utilise un DUSD jetable propre à chaque exécution."
+  },
+  "nativeSacContractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+}
