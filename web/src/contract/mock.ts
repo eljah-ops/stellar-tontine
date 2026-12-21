@@ -119,6 +119,10 @@ export class MockContract implements ContractClient, SimulatedControls {
   private emit() {
     this.listeners.forEach((l) => l())
   }
+  async estimateFee(): Promise<bigint | null> {
+    return null
+  }
+
   subscribe(listener: () => void) {
     this.listeners.add(listener)
     return () => {

@@ -56,6 +56,19 @@ function unwrap<T>(r: { isOk(): boolean; unwrap(): T; unwrapErr(): { message?: s
   throw new ContractError(Object.values(CONTRACT_ERROR_BY_NUMBER).includes(name as ContractErrorCode) ? (name as ContractErrorCode) : 'Unknown')
 }
 
+function toArgs(i: CreateCircleInput) {
+  return {
+    creator: i.creator,
+    token: i.token,
+    contribution: i.contribution,
+    max_members: i.maxMembers,
+    period: BigInt(i.period),
+    grace: BigInt(i.grace),
+    guarantee_mult: i.guaranteeMult,
+    order_mode: 0,
+  }
+}
+
 /**
  * Client RÉEL : lectures par simulation, écritures signées par le portefeuille connecté
  * (Stellar Wallets Kit ou compte de test local) et envoyées au testnet.
@@ -238,20 +251,24 @@ export class ChainContract implements ContractClient {
     }
   }
 
+  async estimateFee(op: 'create' | 'join', arg: CreateCircleInput | { id: number; who: Addr }): Promise<bigint | null> {
+    try {
+      const tx =
+        op === 'create'
+          ? await this.writer((arg as CreateCircleInput).creator).create_circle(toArgs(arg as CreateCircleInput))
+          : await this.writer((arg as { who: Addr }).who).join({ circle_id: (arg as { id: number }).id, member: (arg as { who: Addr }).who })
+      // `built.fee` = frais de base + frais de ressources de la simulation (dont la location du stockage)
+      return BigInt(tx.built?.fee ?? '0') || null
+    } catch {
+      return null
+    }
+  }
+
   createCircle(i: CreateCircleInput) {
     return this.send(
       i.creator,
       (c) =>
-        c.create_circle({
-          creator: i.creator,
-          token: i.token,
-          contribution: i.contribution,
-          max_members: i.maxMembers,
-          period: BigInt(i.period),
-          grace: BigInt(i.grace),
-          guarantee_mult: i.guaranteeMult,
-          order_mode: 0,
-        }),
+        c.create_circle(toArgs(i)),
       (r) => unwrap(r as Parameters<typeof unwrap<number>>[0]),
     )
   }

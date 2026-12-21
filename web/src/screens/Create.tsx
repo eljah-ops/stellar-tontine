@@ -4,6 +4,9 @@ import { Spinner } from '../components/ui'
 import { IconBack } from '../components/Icons'
 import { useToast } from '../components/Toasts'
 import { Fcfa } from '../components/Fcfa'
+import { FeeNotice } from '../components/FeeNotice'
+import { CONFIG } from '../config'
+import { useFeeCheck } from '../lib/fees'
 import { TokenHelp } from '../components/TokenHelp'
 import { useContract } from '../contract'
 import { useI18n } from '../i18n'
@@ -60,6 +63,12 @@ export function Create() {
   const pot = contribution && contribution > 0n ? contribution * BigInt(members) : 0n
   const guarantee = contribution && contribution > 0n ? contribution * BigInt(safeMult) : 0n
 
+  const feeArg =
+    session && contribution !== null && contribution > 0n && contribution <= MAX_CONTRIBUTION
+      ? { creator: session.address, token, contribution, maxMembers: members, period, grace, guaranteeMult: safeMult, orderMode: 'Join' as const }
+      : null
+  const fee = useFeeCheck(client, 'create', session?.address, feeArg, token === CONFIG.nativeSac ? guarantee : 0n)
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     setTouched(true)
@@ -68,6 +77,7 @@ export function Create() {
       setConnect(true)
       return
     }
+    if (fee?.short) return
     setBusy(true)
     try {
       const r = await client.createCircle({
@@ -183,7 +193,8 @@ export function Create() {
           <div className="row"><span>{t('create.sum.duration')}</span><span className="amount">{formatDuration(period * members)}</span></div>
         </div>
 
-        <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
+        <FeeNotice check={fee} op="create" />
+        <button className="btn btn-primary btn-block" type="submit" disabled={busy || !!fee?.short}>
           {busy && <Spinner />}
           {session ? t('create.submit') : t('create.submit.connect')}
         </button>

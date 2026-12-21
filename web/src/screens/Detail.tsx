@@ -12,6 +12,9 @@ import { toContractError } from '../lib/errors'
 import { STATUS_CLASS, circleName, statusLabel, guaranteeOf, money, potOf } from '../lib/circle'
 import { displayName, formatDuration, formatRemaining, isDemoAlias, shortAddress } from '../lib/format'
 import { useNow, useQuery } from '../lib/hooks'
+import { FeeNotice } from '../components/FeeNotice'
+import { CONFIG } from '../config'
+import { useFeeCheck } from '../lib/fees'
 import { Fcfa } from '../components/Fcfa'
 import { ReliabilityBadge } from '../components/ReliabilityBadge'
 import { closedRounds } from '../lib/reliability'
@@ -287,12 +290,9 @@ function Actions({
       if (!me && !full) {
         const g = guaranteeOf(c)
         primary.push(
-          <div key="join" style={{ display: 'grid', gap: 8 }}>
-            {need(g)}
-            <button className="btn btn-primary btn-block" disabled={busy} onClick={() => run('join', t('detail.join.done'), () => client.join(c.id, who!))}>
-              {pending === 'join' && <Spinner />} {t('detail.join')}{g > 0n ? t('detail.join.guarantee', { amount: money(g, token) }) : ''}
-            </button>
-          </div>,
+          <JoinBlock key="join" circleId={c.id} who={who!} extraXlm={token.address === CONFIG.nativeSac ? g : 0n} busy={busy} need={need(g)} onJoin={() => run('join', t('detail.join.done'), () => client.join(c.id, who!))}>
+            {pending === 'join' && <Spinner />} {t('detail.join')}{g > 0n ? t('detail.join.guarantee', { amount: money(g, token) }) : ''}
+          </JoinBlock>,
         )
       }
       if (!me && full) rest.push(<p key="full" className="notice">{t('detail.full')}</p>)
@@ -350,6 +350,20 @@ function Actions({
       {primary.length > 0 && <div className="actions dock" aria-label={t('detail.actions.main')}>{primary}</div>}
       {connect && <WalletDialog simulated={client.mode === 'mock'} onClose={() => setConnect(false)} />}
     </>
+  )
+}
+
+function JoinBlock({ circleId, who, extraXlm, busy, need, onJoin, children }: { circleId: number; who: string; extraXlm: bigint; busy: boolean; need: React.ReactNode; onJoin: () => void; children: React.ReactNode }) {
+  const { client } = useContract()
+  const fee = useFeeCheck(client, 'join', who, { id: circleId, who }, extraXlm)
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      {need}
+      <FeeNotice check={fee} op="join" />
+      <button className="btn btn-primary btn-block" disabled={busy || !!fee?.short} onClick={onJoin}>
+        {children}
+      </button>
+    </div>
   )
 }
 

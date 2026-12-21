@@ -63,6 +63,11 @@ export const fr = {
   'fcfa.usd': 'FCFA pour 1 USDC / DUSD',
   'fcfa.xlm': 'FCFA pour 1 XLM (facultatif)',
   'shell.skip': 'Aller au contenu',
+  'fee.create': 'Frais réseau estimés ≈ {amount} XLM, essentiellement le stockage du cercle pour 180 jours.',
+  'fee.join': 'Frais réseau estimés ≈ {amount} XLM, essentiellement le stockage de votre place pour 180 jours.',
+  'fee.live': '(lu dans la simulation)',
+  'fee.measured': '(valeur mesurée sur le testnet)',
+  'fee.short': 'XLM insuffisants : il vous faut environ {need} XLM (frais réseau, plus le dépôt si le jeton est le XLM), vous avez {have} XLM. Le friendbot en donne sur le testnet.',
   'shell.nav.learn': 'Comment ça marche',
   'shell.offline': 'Vous êtes hors ligne : les cercles ne peuvent pas être lus pour le moment.',
 
