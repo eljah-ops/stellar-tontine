@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: Contrat Soroban
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Détecter un workspace Rust
+        id: detect
+        run: |
+          if [ -f Cargo.toml ]; then echo "found=true" >> "$GITHUB_OUTPUT"; else echo "found=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Installer Rust
+        if: steps.detect.outputs.found == 'true'
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup target add wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        if: steps.detect.outputs.found == 'true'
+      - name: Format
+        if: steps.detect.outputs.found == 'true'
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        if: steps.detect.outputs.found == 'true'
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Tests
+        if: steps.detect.outputs.found == 'true'
+        run: cargo test --all
+      - name: Build wasm
+        if: steps.detect.outputs.found == 'true'
+        run: |
+          cargo install --locked stellar-cli
+          stellar contract build
+
+  frontend:
+    name: Interface web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Détecter l'interface
+        id: detect
+        run: |
+          if [ -f web/package.json ]; then echo "found=true" >> "$GITHUB_OUTPUT"; else echo "found=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.detect.outputs.found == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Installer, lint, build
+        if: steps.detect.outputs.found == 'true'
+        working-directory: web
+        run: |
+          npm ci
+          npm run lint --if-present
+          npm run build
