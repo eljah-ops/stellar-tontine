@@ -1,0 +1,23 @@
+{
+  "name": "stellar-tontine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Tontine on-chain sur Stellar/Soroban : bindings du contrat et démo scriptée (testnet).",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/tontine-client"
+  ],
+  "scripts": {
+    "build:client": "npm run build -w tontine-client",
+    "bindings": "node scripts/gen-bindings.mjs",
+    "predemo": "npm run build:client",
+    "demo": "node scripts/demo.mjs",
+    "mint-dusd": "node scripts/mint-dusd.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0"
+  }
+}
