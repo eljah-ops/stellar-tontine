@@ -22,7 +22,7 @@ Cercle brings the tontine (rotating savings circle), a core savings tool in West
 - 45 unit and adversarial tests, plus an independent adversarial review (`docs/QA-contrat.md`) that found and led to fixes for a griefing path (1-second rounds), a zero-guarantee exit scam, and an overflow edge case.
 - A mobile-first web app (React + TypeScript + Stellar Wallets Kit) wired to the real testnet contract, with transaction hashes and explorer links, a French and English interface (FR/EN switch), an invitation flow (WhatsApp `wa.me` link, copyable link and in-browser QR code), a guided tour, a minimal installable PWA, and a throwaway local test account so anyone can try it without a wallet extension. Native XLM is the default token (no trustline needed; the friendbot funds it); the DUSD demo token is optional. The invitation features were verified in a desktop browser only: the QR code was not scanned and WhatsApp was not opened from a physical phone.
 - A scripted end-to-end demo (`npm run demo`) that runs a real 3-member circle on testnet, including a deliberate default covered by its guarantee, and prints every transaction.
-- TypeScript bindings, a demo token (DUSD), CI on every pull request, and a documented procedure for a manual cycle with the real testnet USDC (`docs/USDC-TESTNET.md`; **not executed yet**, see the checklist).
+- TypeScript bindings, a demo token (DUSD), CI on every pull request, and a full cycle run with the real testnet USDC from Circle (circle #22, 24 transactions, a default covered by its guarantee, funds conserved; `docs/USDC-CYCLE.md`).
 
 *Why Stellar.* Cheap, fast stablecoin payments and Soroban's auth model make a permissionless, low-fee savings protocol practical for small recurring amounts. Settlement of a full 12-member round with 12 defaults was accepted on testnet.
 
@@ -93,7 +93,7 @@ Conseils : enregistrer en 1080p vertical pour la partie mobile, sous-titres fran
 - [ ] Dépôt **public** (action d'Eljah).
 - [ ] Contrat toujours en vie : `stellar contract extend` sur le wasm et l'instance (TTL) ; commandes exactes dans `PROGRESS.md`, section « Restant à faire », puis vérifier qu'un `get_circle` répond. À refaire le 28 au matin (le testnet peut être réinitialisé).
 - [ ] DUSD : facultatif (`npm run mint-dusd`) ; l'interface fonctionne sans, avec le XLM natif.
-- [ ] Cycle manuel avec le vrai USDC testnet exécuté (`docs/USDC-TESTNET.md`). **Pas fait à ce jour** : s'il n'est pas exécuté avant le 28, le dire explicitement dans le README (« not run with real USDC ») et retirer toute phrase qui le suggère.
+- [x] Cycle avec le vrai USDC testnet exécuté le 22 décembre (cercle n°22, 24 transactions, voir `docs/USDC-CYCLE.md`). Reste à faire à la main : un parcours avec un vrai portefeuille (Freighter) dans l'interface.
 - [ ] Test sur un téléphone physique (QR, lien WhatsApp, PWA) et avec un vrai portefeuille de navigateur : non fait à ce jour ; sinon le laisser écrit comme tel.
 - [ ] Rejoindre le groupe Telegram du hackathon, poser les questions de dernière minute.
 - [ ] Formulaire DoraHacks rempli avec les champs ci-dessus, un seul « payee » désigné.
