@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Ring } from '../components/Ring'
 import { EmptyState, ErrorState, Skeletons } from '../components/ui'
@@ -12,8 +11,10 @@ import { useToken } from '../lib/tokens'
 import { useQuery } from '../lib/hooks'
 import { useWallet } from '../wallet/WalletContext'
 
-/** Cercle terminé et propre (XLM) présenté en exemple. */
-const EXAMPLE_ID = 7
+/** Cercles conservés en exemple : les preuves du dossier de soumission y renvoient (n°7 : XLM, n°22 : USDC). */
+const EXAMPLE_IDS = [7, 22]
+/** Tout cercle d'id inférieur ou égal est un cercle de test, masqué à l'affichage. */
+const LAST_TEST_ID = 22
 
 export function Home() {
   const { client } = useContract()
@@ -21,17 +22,17 @@ export function Home() {
   const { t } = useI18n()
   const q = useQuery(() => client.listCircles(), [client])
 
-  const [showAll, setShowAll] = useState(false)
   const all = q.data ?? []
   const mine = all.filter((c) => session && c.members.includes(session.address))
   const rest = all.filter((c) => !mine.includes(c))
-  // Sur la chaîne, on masque à l'affichage (sans rien supprimer : impossible) les cercles de test :
-  // jeton hors liste, annulés, terminés (sauf l'exemple).
+  // Sur la chaîne, on masque à l'affichage (sans rien supprimer : impossible) tous les cercles de test,
+  // c'est-à-dire tous ceux créés jusqu'au n°22, sauf les deux exemples terminés. Les vôtres restent visibles.
   const known = (c: Circle) => client.tokens.some((tk) => tk.address === c.token)
-  const isExample = (c: Circle) => c.id === EXAMPLE_ID && c.status === 'Completed' && c.token === CONFIG.nativeSac
-  const curated = client.mode !== 'chain' || showAll
-  const joinable = curated ? [] : rest.filter((c) => c.status === 'Open' && known(c)).sort((a, b) => b.id - a.id)
-  const running = curated ? [] : rest.filter((c) => c.status === 'Active' && known(c)).sort((a, b) => b.id - a.id).slice(0, 6)
+  const isExample = (c: Circle) => EXAMPLE_IDS.includes(c.id) && c.status === 'Completed'
+  const fresh = (c: Circle) => c.id > LAST_TEST_ID
+  const curated = client.mode !== 'chain'
+  const joinable = curated ? [] : rest.filter((c) => c.status === 'Open' && known(c) && fresh(c)).sort((a, b) => b.id - a.id)
+  const running = curated ? [] : rest.filter((c) => c.status === 'Active' && known(c) && fresh(c)).sort((a, b) => b.id - a.id).slice(0, 6)
   const example = curated ? [] : rest.filter(isExample)
   const shown = new Set([...mine, ...joinable, ...running, ...example])
   const hidden = client.mode === 'chain' ? all.filter((c) => !shown.has(c)).length : 0
@@ -122,12 +123,9 @@ export function Home() {
           <Section title={t('home.running')} circles={running} />
           <Section title={t('home.example')} circles={example} />
           <Section title={mine.length ? t('home.others') : t('home.all')} circles={others} hint={!session && !joinable.length ? t('home.hint.connect') : undefined} />
-          {client.mode === 'chain' && (hidden > 0 || showAll) && (
+          {client.mode === 'chain' && hidden > 0 && (
             <div className="hidden-note">
-              <button className="btn btn-small" onClick={() => setShowAll(!showAll)}>
-                {showAll ? t('home.hide_tests') : t('home.show_all', { n: hidden })}
-              </button>
-              <p className="muted">{t('home.hidden_honest')}</p>
+              <p className="muted">{t('home.hidden_honest', { n: hidden })}</p>
             </div>
           )}
         </>
