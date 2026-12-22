@@ -62,7 +62,26 @@ Comme dans `npm run demo`, les erreurs réseau transitoires du testnet sont rée
 
 ## Résultat avec le vrai USDC
 
-> À compléter après l'exécution (hashes, date, solde avant/après). **Pas encore exécuté** : il faut d'abord l'USDC de la faucet Circle, qui demande un humain.
+**Exécuté le 22 décembre 2026 sur le testnet** avec l'USDC de Circle (émetteur `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, contrat `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`) : **cercle n°22, 24 transactions réussies**, 3 membres, cotisation 0,50 USDC, période 60 s, grâce 30 s, caution 1 cotisation.
+
+- Au tour 1, Cheikh (C) ne cotise pas : sa caution couvre sa part, son compteur public de défauts passe à 1, la cagnotte est quand même versée.
+- Le cercle atteint le statut `Completed`, déficit 0,00 USDC.
+- **Conservation des fonds** : 20,00 USDC au total avant et après, le contrat termine à 0,00 USDC.
+- Les comptes B et C, jetables, renvoient leur USDC à A à la fin ; solde final de A : 20,00 USDC (initial : 20,00).
+
+| Étape | Transaction |
+|---|---|
+| Création du cercle n°22 (caution 0,50 USDC) | [`5a9aac5e36…`](https://stellar.expert/explorer/testnet/tx/5a9aac5e36f6143348a2197f7a8aa1ad1ee10ac7acdb84ce2fee2db11fb6adc3) |
+| Démarrage | [`58af74aa82…`](https://stellar.expert/explorer/testnet/tx/58af74aa827472d7f88042812dcc4364a92cba8596f3be3a09e70a3a40824d82) |
+| Clôture du tour 1, défaut de C couvert par sa caution | [`ac15b8f818…`](https://stellar.expert/explorer/testnet/tx/ac15b8f8183444ea572857056a3f5fbaa7f8cff8832ce02c051927ea9df9662f) |
+| Clôture du tour 2 | [`5a17e4e6a7…`](https://stellar.expert/explorer/testnet/tx/5a17e4e6a759f934797fcf5f7a038636c7ad1bab99497b7cac73b4c50379a102) |
+| Clôture du tour 3 | [`f6c11620e8…`](https://stellar.expert/explorer/testnet/tx/f6c11620e88b535ed8b341868e5702382d8134f090fece8b9b2c3225218d628b) |
+| Retrait de A (2,00 USDC) | [`8114671aee…`](https://stellar.expert/explorer/testnet/tx/8114671aeec0c7337a5c1468cf1cb93a37bb0563526185876814845111f62036) |
+| Retrait de B (2,00 USDC) | [`7474da302a…`](https://stellar.expert/explorer/testnet/tx/7474da302af4546dcd4c94a6633f441746cdd4f59f01e6a94cd4e7c165545b15) |
+| Retrait de C (1,50 USDC, caution consommée par le défaut) | [`e43777dd8c…`](https://stellar.expert/explorer/testnet/tx/e43777dd8cb412492bc76e7fa296e757897e6601c2f604901764e25203fa51bc) |
+| Ligne de confiance USDC de B | [`1a1746bf3c…`](https://stellar.expert/explorer/testnet/tx/1a1746bf3c62f6bc56fdf1ac05a869aa9afcb82d2086233968e1ab471801f95c) |
+
+Les 24 liens complets figurent dans la sortie du script (`npm run usdc-cycle`) ; chacun s'ouvre sur l'explorateur du testnet. Les 20 USDC proviennent du faucet de Circle.
 
 ## Limites honnêtes
 

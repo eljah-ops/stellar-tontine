@@ -46,7 +46,7 @@ Contract rules (enforced on-chain): 3 to 12 members, round length ≥ 60 s, grac
 | DUSD (demo token) issuer | `GAIEQ3XSV44WQG4EAHQLYQ4AOBQLBJ4DPPEOJGSXIWTLIWIKXATTTPGN` |
 | DUSD token contract | `CBSJ2DRJRORVDMKDJHV4A7PXHLSS73OWTTZOYL6U7D4UURVWELVWL55J` |
 
-Source of truth: [`deployments/testnet.json`](deployments/testnet.json). Explorer: https://stellar.expert/explorer/testnet. DUSD is a worthless demo token. A manual cycle with the real testnet USDC is documented in [`docs/USDC-TESTNET.md`](docs/USDC-TESTNET.md) but **has not been run with real USDC yet**; everything shown here was run with XLM or the DUSD demo token.
+Source of truth: [`deployments/testnet.json`](deployments/testnet.json). Explorer: https://stellar.expert/explorer/testnet. DUSD is a worthless demo token. A full cycle with the **real testnet USDC from Circle** was run on 22 December 2026 (circle #22, 24 transactions, one default covered by its guarantee, funds conserved, contract back to 0): see [`docs/USDC-CYCLE.md`](docs/USDC-CYCLE.md). Rerun it with `npm run usdc-cycle`. A manual procedure is in [`docs/USDC-TESTNET.md`](docs/USDC-TESTNET.md).
 
 ## Run it
 
