@@ -17,7 +17,9 @@
     "demo": "node scripts/demo.mjs",
     "mint-dusd": "node scripts/mint-dusd.mjs",
     "mesures": "node scripts/mesures.mjs",
-    "ttl": "node scripts/ttl.mjs"
+    "ttl": "node scripts/ttl.mjs",
+    "usdc-cycle": "node scripts/usdc-cycle.mjs",
+    "preusdc-cycle": "npm run build:client"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"
