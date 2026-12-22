@@ -146,7 +146,7 @@ export const en: Record<Key, string> = {
   'home.example': 'Completed example',
   'home.show_all': 'Show all circles ({n} hidden)',
   'home.hide_tests': 'Hide test circles',
-  'home.hidden_honest': 'Test circles stay on the blockchain (nothing can be deleted there): they are only hidden from this list (unknown token, cancelled or completed circles).',
+  'home.hidden_honest': 'Test circles stay on the blockchain (nothing can be deleted there): only the {n} test circles created up to #22 are hidden from this list, except the two completed examples.',
   'shell.nav.learn': 'How it works',
   'shell.offline': 'You are offline: circles cannot be read right now.',
 
@@ -426,6 +426,7 @@ export const en: Record<Key, string> = {
   'err.Network': 'Network unavailable. Check your connection and try again.',
   'err.Rejected': 'Operation cancelled in the wallet.',
   'err.Unknown': 'Unexpected error.',
+  'err.rent_too_high': "The testnet is congested: storage rent is currently so high that creating a new circle exceeds the network's fee ceiling (about 480 XLM instead of 2.3). This is not a contract error. Existing circles, contributions and payouts are not affected: open circle #7 or the proofs page.",
   'err.unexpected': 'An unexpected error occurred.',
   'err.contract_code': 'The contract refused the operation (code {n}).',
   'err.friendbot': 'Friendbot refused the request (HTTP {n}).',

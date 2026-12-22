@@ -146,7 +146,7 @@ export const fr = {
   'home.example': 'Exemple terminé',
   'home.show_all': 'Voir tous les cercles ({n} masqués)',
   'home.hide_tests': 'Masquer les cercles de test',
-  'home.hidden_honest': "Les cercles de test restent sur la blockchain (on ne peut rien y supprimer) : on les masque seulement à l'affichage (jeton inconnu, cercles annulés ou terminés).",
+  'home.hidden_honest': "Les cercles de test restent sur la blockchain (on ne peut rien y supprimer) : on masque seulement à l'affichage les {n} cercles de test créés jusqu'au n°22, hormis les deux exemples terminés.",
   'shell.nav.learn': 'Comment ça marche',
   'shell.offline': 'Vous êtes hors ligne : les cercles ne peuvent pas être lus pour le moment.',
 
@@ -436,6 +436,7 @@ export const fr = {
   'err.Network': 'Réseau indisponible. Vérifiez votre connexion et réessayez.',
   'err.Rejected': 'Opération annulée dans le portefeuille.',
   'err.Unknown': 'Erreur inattendue.',
+  'err.rent_too_high': "Le testnet est saturé : le loyer de stockage y est actuellement si élevé que la création d'un nouveau cercle dépasse le plafond de frais du réseau (environ 480 XLM au lieu de 2,3). Ce n'est pas une erreur du contrat. Les cercles existants, les cotisations et les retraits ne sont pas touchés : ouvrez le cercle n°7 ou la page des preuves.",
   'err.unexpected': 'Une erreur inattendue est survenue.',
   'err.contract_code': "Le contrat a refusé l'opération (code {n}).",
   'err.friendbot': 'Friendbot a refusé la demande (HTTP {n}).',
