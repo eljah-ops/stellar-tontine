@@ -146,7 +146,7 @@ export const fr = {
   'home.example': 'Exemple terminé',
   'home.show_all': 'Voir tous les cercles ({n} masqués)',
   'home.hide_tests': 'Masquer les cercles de test',
-  'home.hidden_honest': "Les cercles de test restent sur la blockchain (on ne peut rien y supprimer) : on masque seulement à l'affichage les {n} cercles de test créés jusqu'au n°22, hormis les deux exemples terminés.",
+  'home.hidden_honest': "Les cercles de test restent sur la blockchain (on ne peut rien y supprimer) : on masque seulement à l'affichage les {n} cercles de test créés jusqu'au n°23, hormis les deux exemples terminés.",
   'shell.nav.learn': 'Comment ça marche',
   'shell.offline': 'Vous êtes hors ligne : les cercles ne peuvent pas être lus pour le moment.',
 

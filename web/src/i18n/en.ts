@@ -146,7 +146,7 @@ export const en: Record<Key, string> = {
   'home.example': 'Completed example',
   'home.show_all': 'Show all circles ({n} hidden)',
   'home.hide_tests': 'Hide test circles',
-  'home.hidden_honest': 'Test circles stay on the blockchain (nothing can be deleted there): only the {n} test circles created up to #22 are hidden from this list, except the two completed examples.',
+  'home.hidden_honest': 'Test circles stay on the blockchain (nothing can be deleted there): only the {n} test circles created up to #23 are hidden from this list, except the two completed examples.',
   'shell.nav.learn': 'How it works',
   'shell.offline': 'You are offline: circles cannot be read right now.',
 
