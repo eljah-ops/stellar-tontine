@@ -14,7 +14,7 @@ import { useWallet } from '../wallet/WalletContext'
 /** Cercles conservés en exemple : les preuves du dossier de soumission y renvoient (n°7 : XLM, n°22 : USDC). */
 const EXAMPLE_IDS = [7, 22]
 /** Tout cercle d'id inférieur ou égal est un cercle de test, masqué à l'affichage. */
-const LAST_TEST_ID = 22
+const LAST_TEST_ID = 23
 
 export function Home() {
   const { client } = useContract()
@@ -26,7 +26,7 @@ export function Home() {
   const mine = all.filter((c) => session && c.members.includes(session.address))
   const rest = all.filter((c) => !mine.includes(c))
   // Sur la chaîne, on masque à l'affichage (sans rien supprimer : impossible) tous les cercles de test,
-  // c'est-à-dire tous ceux créés jusqu'au n°22, sauf les deux exemples terminés. Les vôtres restent visibles.
+  // c'est-à-dire tous ceux créés jusqu'au n°23, sauf les deux exemples terminés. Les vôtres restent visibles.
   const known = (c: Circle) => client.tokens.some((tk) => tk.address === c.token)
   const isExample = (c: Circle) => EXAMPLE_IDS.includes(c.id) && c.status === 'Completed'
   const fresh = (c: Circle) => c.id > LAST_TEST_ID
