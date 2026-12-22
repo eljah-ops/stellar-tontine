@@ -6,6 +6,22 @@
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). Everything runs on **Stellar testnet**.
 
+## Architecture
+
+There is no application server: the smart contract is the backend. It holds the funds, applies the rules and stores the state. The web app is static files that read the contract through Stellar's public RPC and sign with the user's wallet.
+
+```mermaid
+flowchart LR
+  U[Member's phone or browser] --> W[Cercle web app<br/>static React app]
+  W -- sign --> K[Wallet or throwaway<br/>local test account]
+  W -- read and send transactions --> R[Stellar RPC<br/>public]
+  R --> C[(Cercle contract<br/>Soroban, Rust)]
+  C --> T[Token contract<br/>XLM, USDC, DUSD]
+  W -. links .-> E[Block explorer<br/>proof of every action]
+```
+
+Design choices: no server holding funds (that would bring back the trusted treasurer), anyone can settle a round (no operator to wait for), the beneficiary withdraws their own pot, and every action shows its transaction hash. A reminder service and an indexer for reliability scores are deliberate next steps, not part of the prototype.
+
 ## Who is it for
 
 Tontines are how many families and neighbours in West Africa (and well beyond) save together. They run on trust in one person who holds the cash. Cercle keeps the social format and replaces the trusted treasurer with code: nobody can run away with the pot, and everyone can see who paid and who defaulted.

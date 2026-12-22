@@ -15,7 +15,7 @@ Cercle brings the tontine (rotating savings circle), a core savings tool in West
 
 **Description longue (EN)**
 
-*Problem.* Tontines are a very common way to save together in West Africa and its diaspora, but they depend on one trusted person holding the cash. When the organiser disappears, or members stop paying after being served, the group loses money and trust. (We do not quote a market-size figure: we found no reliable national statistic on tontine participation.)
+*Problem.* Tontines are a very common way to save together in West Africa and its diaspora, but they depend on one trusted person holding the cash. When the organiser disappears, or members stop paying after being served, the group loses money and trust. Community savings groups are huge: the World Economic Forum estimates that about 500 million people take part across three continents ("Don't try to fix the informal economy. Recognise its solutions", weforum.org, 2026), and the World Bank's Global Findex 2025 found that in low- and middle-income economies twice as many adults borrowed from informal sources, savings groups included, as from banks. The WEF calls the gap a problem of legibility: members' discipline leaves no record a formal lender can read. Cercle makes that record public and verifiable. (We found no reliable national figure for Senegal alone, so we do not quote one.)
 
 *What we built during the hackathon.*
 - A multi-circle Soroban contract (Rust): create / join / leave / cancel / start / contribute / settle_round (permissionless) / claim / extend_ttl, 10 events, 19 typed errors, storage TTL handled. Guarantees cover defaults automatically; a public default counter makes reliability visible. Funds are conserved at every step (checked by tests).
