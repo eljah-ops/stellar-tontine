@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Ring } from '../components/Ring'
 import { EmptyState, ErrorState, Skeletons } from '../components/ui'
@@ -11,14 +12,30 @@ import { useToken } from '../lib/tokens'
 import { useQuery } from '../lib/hooks'
 import { useWallet } from '../wallet/WalletContext'
 
+/** Cercle terminé et propre (XLM) présenté en exemple. */
+const EXAMPLE_ID = 7
+
 export function Home() {
   const { client } = useContract()
   const { session } = useWallet()
   const { t } = useI18n()
   const q = useQuery(() => client.listCircles(), [client])
 
-  const mine = (q.data ?? []).filter((c) => session && c.members.includes(session.address))
-  const others = (q.data ?? []).filter((c) => !mine.includes(c))
+  const [showAll, setShowAll] = useState(false)
+  const all = q.data ?? []
+  const mine = all.filter((c) => session && c.members.includes(session.address))
+  const rest = all.filter((c) => !mine.includes(c))
+  // Sur la chaîne, on masque à l'affichage (sans rien supprimer : impossible) les cercles de test :
+  // jeton hors liste, annulés, terminés (sauf l'exemple).
+  const known = (c: Circle) => client.tokens.some((tk) => tk.address === c.token)
+  const isExample = (c: Circle) => c.id === EXAMPLE_ID && c.status === 'Completed' && c.token === CONFIG.nativeSac
+  const curated = client.mode !== 'chain' || showAll
+  const joinable = curated ? [] : rest.filter((c) => c.status === 'Open' && known(c)).sort((a, b) => b.id - a.id)
+  const running = curated ? [] : rest.filter((c) => c.status === 'Active' && known(c)).sort((a, b) => b.id - a.id).slice(0, 6)
+  const example = curated ? [] : rest.filter(isExample)
+  const shown = new Set([...mine, ...joinable, ...running, ...example])
+  const hidden = client.mode === 'chain' ? all.filter((c) => !shown.has(c)).length : 0
+  const others = curated ? rest : []
 
   return (
     <>
@@ -27,7 +44,12 @@ export function Home() {
         <h1>{t('home.title')}</h1>
         <p>{t('home.lead')}</p>
         <div className="hero-cta">
-          <Link to="/nouveau" className="btn btn-primary">
+          {client.mode === 'chain' && (
+            <Link to="/demo" className="btn btn-primary">
+              {t('home.demo')}
+            </Link>
+          )}
+          <Link to="/nouveau" className={client.mode === 'chain' ? 'btn' : 'btn btn-primary'}>
             <IconPlus width={20} height={20} />
             {t('home.create')}
           </Link>
@@ -96,11 +118,18 @@ export function Home() {
       {q.data && q.data.length > 0 && (
         <>
           {mine.length > 0 && <Section title={t('home.mine')} circles={mine} />}
-          <Section
-            title={mine.length ? t('home.others') : t('home.all')}
-            circles={others}
-            hint={!session ? t('home.hint.connect') : undefined}
-          />
+          <Section title={t('home.joinable')} circles={joinable} hint={!session ? t('home.hint.connect') : undefined} />
+          <Section title={t('home.running')} circles={running} />
+          <Section title={t('home.example')} circles={example} />
+          <Section title={mine.length ? t('home.others') : t('home.all')} circles={others} hint={!session && !joinable.length ? t('home.hint.connect') : undefined} />
+          {client.mode === 'chain' && (hidden > 0 || showAll) && (
+            <div className="hidden-note">
+              <button className="btn btn-small" onClick={() => setShowAll(!showAll)}>
+                {showAll ? t('home.hide_tests') : t('home.show_all', { n: hidden })}
+              </button>
+              <p className="muted">{t('home.hidden_honest')}</p>
+            </div>
+          )}
         </>
       )}
     </>

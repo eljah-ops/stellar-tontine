@@ -341,3 +341,23 @@ main:focus { outline: none; }
 .reminders p { margin: 0; }
 .remind-next { display: flex; gap: var(--s-2); align-items: center; }
 .remind-actions { display: grid; gap: var(--s-2); }
+
+/* ───────────── Démo guidée ───────────── */
+.demo-accounts { list-style: none; margin: var(--s-3) 0; padding: 0; display: grid; gap: var(--s-1); }
+.demo-bar { display: grid; gap: var(--s-1); margin: var(--s-4) 0; }
+.demo-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-3) 0; }
+.demo-steps { list-style: none; margin: var(--s-4) 0; padding: 0; display: grid; gap: var(--s-3); }
+.demo-step { display: grid; grid-template-columns: 36px 1fr; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--card); border: 1.5px solid var(--rule); border-radius: var(--r-m); }
+.demo-step p { margin: 2px 0; }
+.demo-step.pending { opacity: 0.7; }
+.demo-step.running { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.demo-step.done { border-color: var(--sage); }
+.demo-step.error { border-color: var(--alert); }
+.demo-n { width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-weight: 700; }
+.demo-step.pending .demo-n { background: var(--paper-3); color: var(--ink-2); }
+.demo-step.done .demo-n { background: var(--sage); }
+.demo-summary { display: grid; gap: var(--s-3); margin: var(--s-5) 0; }
+.demo-summary ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s-2); }
+.hero-demo { width: 100%; justify-content: center; }
+.hidden-note { display: grid; gap: var(--s-2); margin: var(--s-4) 0; justify-items: start; }
+.hidden-note p { margin: 0; font-size: 0.875rem; }

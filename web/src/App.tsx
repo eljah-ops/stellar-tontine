@@ -8,6 +8,7 @@ import { Create } from './screens/Create'
 import { Detail } from './screens/Detail'
 import { Home } from './screens/Home'
 import { Member } from './screens/Member'
+import { Demo } from './screens/Demo'
 import { Learn } from './screens/Learn'
 import { NotFound } from './screens/NotFound'
 import { WalletProvider } from './wallet/WalletContext'
@@ -27,6 +28,7 @@ export default function App() {
                   <Route path="decouvrir" element={<Learn />} />
                   <Route path="preuves" element={<Suspense fallback={null}><Proofs /></Suspense>} />
                   <Route path="membre/:address" element={<Member />} />
+                  <Route path="demo" element={<Demo />} />
                   <Route path="nouveau" element={<Create />} />
                   <Route path="cercle/:id" element={<Detail />} />
                   <Route path="*" element={<NotFound />} />
