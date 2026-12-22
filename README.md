@@ -127,7 +127,7 @@ docs/                   design (CADRAGE), QA reports, USDC procedure
 - No random ordering (removed on purpose: on-chain randomness can be gamed). Order is joining order.
 - **Resource use is measured on the network, not only natively.** On testnet (protocol 30), `settle_round` in a 12-member circle uses at most about 3.3 M instructions out of 400 M allowed (0.82 %), 16 ledger entries read and 13 written (limits: 200 each), 4,168 bytes written (limit 132,096) and about 0.003 XLM in fees; 12 members is safe with a very large margin. Creating a circle costs about 2.25 XLM and each join about 0.8 XLM, almost entirely storage rent for a 180-day TTL (free on testnet). Memory is not reported by the RPC (host test: about 0.4 MB). Details and commands: [`docs/MESURES.md`](docs/MESURES.md).
 - The contract has been reviewed adversarially (see [`docs/QA-contrat.md`](docs/QA-contrat.md)) but not by an external auditor.
-- Real wallets and phones have only been lightly tested: the QR code, the WhatsApp invitation link and the PWA were checked in a desktop browser, not on a physical phone, and the Stellar Wallets Kit connection was not tried with a real wallet (the throwaway local account was).
+- Phone test: on 22 December 2026 the maintainer ran the guided demo, the invitation flow (QR code, WhatsApp link), installation and offline opening on a physical phone against the live site, and reported that everything worked (self-reported, no recording yet). The Stellar Wallets Kit connection was still not tried with a real browser wallet (the throwaway local account and scripted accounts were).
 - No passkey / sponsored-fee onboarding yet (roadmap).
 
 ## Contributing
