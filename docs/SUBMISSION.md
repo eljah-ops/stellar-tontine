@@ -20,13 +20,13 @@ Cercle brings the tontine (rotating savings circle), a core savings tool in West
 *What we built during the hackathon.*
 - A multi-circle Soroban contract (Rust): create / join / leave / cancel / start / contribute / settle_round (permissionless) / claim / extend_ttl, 10 events, 19 typed errors, storage TTL handled. Guarantees cover defaults automatically; a public default counter makes reliability visible. Funds are conserved at every step (checked by tests).
 - 45 unit and adversarial tests, plus an independent adversarial review (`docs/QA-contrat.md`) that found and led to fixes for a griefing path (1-second rounds), a zero-guarantee exit scam, and an overflow edge case.
-- A mobile-first web app (React + TypeScript + Stellar Wallets Kit) wired to the real testnet contract, with transaction hashes and explorer links, a French and English interface (FR/EN switch), an invitation flow (WhatsApp `wa.me` link, copyable link and in-browser QR code), a guided tour, a minimal installable PWA, and a throwaway local test account so anyone can try it without a wallet extension. Native XLM is the default token (no trustline needed; the friendbot funds it); the DUSD demo token is optional. The invitation features were verified in a desktop browser only: the QR code was not scanned and WhatsApp was not opened from a physical phone.
+- A mobile-first web app (React + TypeScript + Stellar Wallets Kit) wired to the real testnet contract, with transaction hashes and explorer links, a French and English interface (FR/EN switch), an invitation flow (WhatsApp `wa.me` link, copyable link and in-browser QR code), a guided tour, a minimal installable PWA, and a throwaway local test account so anyone can try it without a wallet extension. Native XLM is the default token (no trustline needed; the friendbot funds it); the DUSD demo token is optional. The invitation flow, the guided demo, installation and offline opening were tried on a physical phone on 22 December 2026 and reported working by the maintainer (self-reported).
 - A scripted end-to-end demo (`npm run demo`) that runs a real 3-member circle on testnet, including a deliberate default covered by its guarantee, and prints every transaction.
 - TypeScript bindings, a demo token (DUSD), CI on every pull request, and a full cycle run with the real testnet USDC from Circle (circle #22, 24 transactions, a default covered by its guarantee, funds conserved; `docs/USDC-CYCLE.md`).
 
 *Why Stellar.* Cheap, fast stablecoin payments and Soroban's auth model make a permissionless, low-fee savings protocol practical for small recurring amounts. Settlement of a full 12-member round with 12 defaults was accepted on testnet.
 
-*Honest limits.* Testnet prototype, not audited. Public circles; the minimum guarantee (1x contribution) bounds but does not remove the loss from a member who is served early and stops paying (up to about n − 2 contributions, around 10 in a 12-member circle). The token is chosen by the circle creator. Not tested with a real browser wallet or on a physical phone. Details in the README.
+*Honest limits.* Testnet prototype, not audited. Public circles; the minimum guarantee (1x contribution) bounds but does not remove the loss from a member who is served early and stops paying (up to about n − 2 contributions, around 10 in a 12-member circle). The token is chosen by the circle creator. Not tested with a real browser wallet (Freighter). Details in the README.
 
 *What's next.* Invite-only circles, an on-chain reliability score reusable by other apps, local on/off-ramps (mobile money anchors via SEP-24), passkey smart accounts with sponsored fees.
 
@@ -56,7 +56,7 @@ Lien de transaction : `https://stellar.expert/explorer/testnet/tx/<hash>`.
 |---|---|---|
 | Produit qui marche | 30 | Contrat déployé, `npm run demo` (25 transactions réelles, rejoué à froid en 4 min par la QA), interface sur le vrai contrat avec un cycle complet rejoué (18 transactions), CI verte, instructions de lancement dans le README |
 | Innovation pour Stellar | 25 | Tontine à caution avec couverture automatique des défauts et compteur public, tour permissionless, retrait par le bénéficiaire |
-| Adéquation marché | 25 | Usage ancré (tontines en Afrique de l'Ouest), invitation par lien WhatsApp / lien copiable / QR code (livrée, non testée sur téléphone physique), interface mobile FR/EN, XLM utilisable sans ligne de confiance, limites chiffrées et assumées |
+| Adéquation marché | 25 | Usage ancré (tontines en Afrique de l'Ouest), invitation par lien WhatsApp / lien copiable / QR code (livrée, essayée sur un téléphone physique le 22 décembre), interface mobile FR/EN, XLM utilisable sans ligne de confiance, limites chiffrées et assumées |
 | Qualité du code | 20 | 45 tests dont revue adversariale, bindings générés, règles Git, CI, historique propre, README honnête |
 
 ## 4. Captures d'écran et vidéo
@@ -94,7 +94,7 @@ Conseils : enregistrer en 1080p vertical pour la partie mobile, sous-titres fran
 - [ ] Contrat toujours en vie : `stellar contract extend` sur le wasm et l'instance (TTL) ; commandes exactes dans `PROGRESS.md`, section « Restant à faire », puis vérifier qu'un `get_circle` répond. À refaire le 28 au matin (le testnet peut être réinitialisé).
 - [ ] DUSD : facultatif (`npm run mint-dusd`) ; l'interface fonctionne sans, avec le XLM natif.
 - [x] Cycle avec le vrai USDC testnet exécuté le 22 décembre (cercle n°22, 24 transactions, voir `docs/USDC-CYCLE.md`). Reste à faire à la main : un parcours avec un vrai portefeuille (Freighter) dans l'interface.
-- [ ] Test sur un téléphone physique (QR, lien WhatsApp, PWA) et avec un vrai portefeuille de navigateur : non fait à ce jour ; sinon le laisser écrit comme tel.
+- [x] Test sur un téléphone physique (QR, lien WhatsApp, démo guidée, installation, hors ligne) : fait le 22 décembre par Eljah, déclaré sans problème. [ ] Reste le test avec un vrai portefeuille de navigateur (Freighter) : non fait, le laisser écrit comme tel.
 - [ ] Rejoindre le groupe Telegram du hackathon, poser les questions de dernière minute.
 - [ ] Formulaire DoraHacks rempli avec les champs ci-dessus, un seul « payee » désigné.
 - [ ] Vérifier l'éligibilité des membres (âge, vérification d'identité demandée aux gagnants).
