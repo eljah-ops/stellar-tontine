@@ -426,6 +426,7 @@ export const en: Record<Key, string> = {
   'err.Network': 'Network unavailable. Check your connection and try again.',
   'err.Rejected': 'Operation cancelled in the wallet.',
   'err.Unknown': 'Unexpected error.',
+  'err.rent_too_high': "The testnet is congested: storage rent is currently so high that creating a new circle exceeds the network's fee ceiling (about 480 XLM instead of 2.3). This is not a contract error. Existing circles, contributions and payouts are not affected: open circle #7 or the proofs page.",
   'err.unexpected': 'An unexpected error occurred.',
   'err.contract_code': 'The contract refused the operation (code {n}).',
   'err.friendbot': 'Friendbot refused the request (HTTP {n}).',

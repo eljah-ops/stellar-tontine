@@ -436,6 +436,7 @@ export const fr = {
   'err.Network': 'Réseau indisponible. Vérifiez votre connexion et réessayez.',
   'err.Rejected': 'Opération annulée dans le portefeuille.',
   'err.Unknown': 'Erreur inattendue.',
+  'err.rent_too_high': "Le testnet est saturé : le loyer de stockage y est actuellement si élevé que la création d'un nouveau cercle dépasse le plafond de frais du réseau (environ 480 XLM au lieu de 2,3). Ce n'est pas une erreur du contrat. Les cercles existants, les cotisations et les retraits ne sont pas touchés : ouvrez le cercle n°7 ou la page des preuves.",
   'err.unexpected': 'Une erreur inattendue est survenue.',
   'err.contract_code': "Le contrat a refusé l'opération (code {n}).",
   'err.friendbot': 'Friendbot a refusé la demande (HTTP {n}).',

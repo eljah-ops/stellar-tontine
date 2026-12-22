@@ -20,6 +20,8 @@ export function toContractError(e: unknown): ContractError {
   if (e instanceof ContractError) return e
   const msg = e instanceof Error ? e.message : String(e)
   // erreurs du jeton : à reconnaître AVANT les codes numériques, qui se recoupent avec ceux de la tontine
+  // loyer de stockage du testnet trop élevé : la simulation dépasse le plafond de frais du protocole
+  if (/exceeds the maximum uint32/i.test(msg)) return new ContractError('Unknown', t('err.rent_too_high'))
   if (/trustline entry is missing|trustline.*missing|TrustlineMissing/i.test(msg)) return new ContractError('NoTrustline')
   if (/balance is not sufficient|insufficient balance|resulting balance is not within/i.test(msg)) return new ContractError('InsufficientBalance')
   const num = /Error\(Contract, #(\d+)\)/.exec(msg)
