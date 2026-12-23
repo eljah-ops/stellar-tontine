@@ -15,7 +15,7 @@ Cercle brings the tontine (rotating savings circle), a core savings tool in West
 
 **Description longue (EN)**
 
-*Problem.* Tontines are a very common way to save together in West Africa and its diaspora, but they depend on one trusted person holding the cash. When the organiser disappears, or members stop paying after being served, the group loses money and trust. Community savings groups are huge: the World Economic Forum estimates that about 500 million people take part across three continents ("Don't try to fix the informal economy. Recognise its solutions", weforum.org, 2026), and the World Bank's Global Findex 2025 found that in low- and middle-income economies twice as many adults borrowed from informal sources, savings groups included, as from banks. The WEF calls the gap a problem of legibility: members' discipline leaves no record a formal lender can read. Cercle makes that record public and verifiable. (We found no reliable national figure for Senegal alone, so we do not quote one.)
+*Problem.* Tontines are a very common way to save together in West Africa and its diaspora, but they depend on one trusted person holding the cash. When the organiser disappears, or members stop paying after being served, the group loses money and trust. Community savings groups are huge: about 500 million people take part across three continents, according to [an article published by the World Economic Forum](https://www.weforum.org/stories/2026/06/informal-economies-solutions-recognition/) (June 2026). In low- and middle-income economies in 2024, 31% of adults borrowed from family or friends and 5% from a savings club such as a rotating savings association, against 24% who borrowed formally ([World Bank, Global Findex 2025](https://www.worldbank.org/en/publication/globalfindex/report), section 3.2, pp. 152-153). The WEF article calls the gap a problem of legibility: members' discipline leaves no record a formal lender can read. Cercle makes that record public and verifiable. (We found no reliable national figure for Senegal alone, so we do not quote one.)
 
 *What we built during the hackathon.*
 - A multi-circle Soroban contract (Rust): create / join / leave / cancel / start / contribute / settle_round (permissionless) / claim / extend_ttl, 10 events, 19 typed errors, storage TTL handled. Guarantees cover defaults automatically; a public default counter makes reliability visible. Funds are conserved at every step (checked by tests).
@@ -93,8 +93,9 @@ Conseils : enregistrer en 1080p vertical pour la partie mobile, sous-titres fran
 - [ ] Dépôt **public** (action d'Eljah).
 - [ ] Contrat toujours en vie : `stellar contract extend` sur le wasm et l'instance (TTL) ; commandes exactes dans `PROGRESS.md`, section « Restant à faire », puis vérifier qu'un `get_circle` répond. À refaire le 28 au matin (le testnet peut être réinitialisé).
 - [ ] DUSD : facultatif (`npm run mint-dusd`) ; l'interface fonctionne sans, avec le XLM natif.
-- [x] Cycle avec le vrai USDC testnet exécuté le 22 décembre (cercle n°22, 24 transactions, voir `docs/USDC-CYCLE.md`). Reste à faire à la main : un parcours avec un vrai portefeuille (Freighter) dans l'interface.
-- [x] Test sur un téléphone physique (QR, lien WhatsApp, démo guidée, installation, hors ligne) : fait le 22 décembre par Eljah, déclaré sans problème. [ ] Reste le test avec un vrai portefeuille de navigateur (Freighter) : non fait, le laisser écrit comme tel.
+- [x] Cycle avec le vrai USDC testnet exécuté le 22 décembre (cercle n°22, 24 transactions, voir `docs/USDC-CYCLE.md`).
+- [x] Test sur un téléphone physique (QR, lien WhatsApp, démo guidée, installation, hors ligne) : fait le 22 décembre par Eljah, déclaré sans problème.
+- [ ] Test avec un vrai portefeuille de navigateur (Freighter) dans l'interface : non fait, le laisser écrit comme tel.
 - [ ] Rejoindre le groupe Telegram du hackathon, poser les questions de dernière minute.
 - [ ] Formulaire DoraHacks rempli avec les champs ci-dessus, un seul « payee » désigné.
 - [ ] Vérifier l'éligibilité des membres (âge, vérification d'identité demandée aux gagnants).
