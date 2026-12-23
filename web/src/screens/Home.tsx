@@ -14,7 +14,7 @@ import { useWallet } from '../wallet/WalletContext'
 /** Cercles conservés en exemple : les preuves du dossier de soumission y renvoient (n°7 : XLM, n°22 : USDC). */
 const EXAMPLE_IDS = [7, 22]
 /** Tout cercle d'id inférieur ou égal est un cercle de test, masqué à l'affichage. */
-const LAST_TEST_ID = 23
+const LAST_TEST_ID = 24
 
 export function Home() {
   const { client } = useContract()
@@ -26,7 +26,7 @@ export function Home() {
   const mine = all.filter((c) => session && c.members.includes(session.address))
   const rest = all.filter((c) => !mine.includes(c))
   // Sur la chaîne, on masque à l'affichage (sans rien supprimer : impossible) tous les cercles de test,
-  // c'est-à-dire tous ceux créés jusqu'au n°23, sauf les deux exemples terminés. Les vôtres restent visibles.
+  // c'est-à-dire tous ceux créés jusqu'au n°24, sauf les deux exemples terminés. Les vôtres restent visibles.
   const known = (c: Circle) => client.tokens.some((tk) => tk.address === c.token)
   const isExample = (c: Circle) => EXAMPLE_IDS.includes(c.id) && c.status === 'Completed'
   const fresh = (c: Circle) => c.id > LAST_TEST_ID
@@ -34,9 +34,11 @@ export function Home() {
   const joinable = curated ? [] : rest.filter((c) => c.status === 'Open' && known(c) && fresh(c)).sort((a, b) => b.id - a.id)
   const running = curated ? [] : rest.filter((c) => c.status === 'Active' && known(c) && fresh(c)).sort((a, b) => b.id - a.id).slice(0, 6)
   const example = curated ? [] : rest.filter(isExample)
-  const shown = new Set([...mine, ...joinable, ...running, ...example])
-  const hidden = client.mode === 'chain' ? all.filter((c) => !shown.has(c)).length : 0
-  const others = curated ? rest : []
+  // Seuls les cercles de test sont masqués : tout cercle plus récent (terminé, annulé, jeton hors liste) reste visible.
+  const isHidden = (c: Circle) => !curated && !fresh(c) && !isExample(c)
+  const hidden = rest.filter(isHidden).length
+  const listed = new Set([...joinable, ...running, ...example])
+  const others = rest.filter((c) => !listed.has(c) && !isHidden(c))
 
   return (
     <>
@@ -122,7 +124,7 @@ export function Home() {
           <Section title={t('home.joinable')} circles={joinable} hint={!session ? t('home.hint.connect') : undefined} />
           <Section title={t('home.running')} circles={running} />
           <Section title={t('home.example')} circles={example} />
-          <Section title={mine.length ? t('home.others') : t('home.all')} circles={others} hint={!session && !joinable.length ? t('home.hint.connect') : undefined} />
+          <Section title={mine.length || !curated ? t('home.others') : t('home.all')} circles={others} hint={!session && !joinable.length ? t('home.hint.connect') : undefined} />
           {client.mode === 'chain' && hidden > 0 && (
             <div className="hidden-note">
               <p className="muted">{t('home.hidden_honest', { n: hidden })}</p>

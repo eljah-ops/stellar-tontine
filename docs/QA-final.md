@@ -87,7 +87,7 @@ Correctif : mettre à jour le tableau ; ajouter en tête de `CADRAGE.md` un enca
 - **M-4** Un seul fichier JavaScript de 965 Ko (avertissement Vite) : découper (`import()`) ou ignorer. Le premier affichage dépend du réseau mobile.
 - **M-5** README, section « Run it » : la démo exige `npm ci` à la racine, l'interface `npm ci` dans `web/` ; c'est écrit, mais un `npm ci` racine ne suffit pas pour l'interface. Mentionner la durée (≈ 2 minutes) et que Node ≥ 22.12 est requis.
 - **M-6** `docs/SUBMISSION.md` annonce « 45 tests » : exact aujourd'hui (28 + 17), à ne pas laisser dériver.
-- **M-7** `docs/SUBMISSION.md` liste le cycle USDC réel comme case à cocher : il n'est pas fait (honnêtement noté dans `PROGRESS.md` et `docs/USDC-TESTNET.md`). S'il n'est pas exécuté avant le 28, l'écrire explicitement dans le README (« non exécuté avec le vrai USDC »).
+- **M-7** `docs/SUBMISSION.md` liste le cycle USDC réel comme case à cocher : il n'est pas fait (honnêtement noté dans `PROGRESS.md` et `docs/USDC-TESTNET.md`). S'il n'est pas exécuté avant le 28, l'écrire explicitement dans le README (« non exécuté avec le vrai USDC »). *(Suivi : exécuté le 22 décembre.)*
 
 ### Information
 
@@ -105,7 +105,7 @@ Correctif : mettre à jour le tableau ; ajouter en tête de `CADRAGE.md` un enca
 
 ## 5. Ce qui n'a pas été fait
 
-- Cycle complet avec le vrai USDC (Circle) : à exécuter par Eljah et Mohamed (`docs/USDC-TESTNET.md`).
+- Cycle complet avec le vrai USDC (Circle) : non fait au moment de cette QA. *(Suivi : fait le 22 décembre, cercle n°22, `docs/USDC-CYCLE.md`.)*
 - Test avec un vrai portefeuille de navigateur (Stellar Wallets Kit) : seul le compte local a été utilisé.
 - Test sur un téléphone physique et Node 22 local.
 - Relevé exact des ressources Soroban de `settle_round` sur le réseau.
