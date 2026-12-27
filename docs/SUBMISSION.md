@@ -1,7 +1,7 @@
 # Cercle — dossier de soumission DoraHacks (Stellar Hacks: Full Orbit)
 
-Texte prêt à copier dans le formulaire « Submit Build », avec la checklist et le script vidéo.
-Rendu : **29 décembre 2026, 20h00 UTC** (viser le 28, avant 18h00 UTC).
+**Projet soumis le 27 décembre 2026** : https://dorahacks.io/build/56988. La fiche DoraHacks fait foi ; elle reprend ce dossier en version plus courte.
+Échéance officielle : **29 décembre 2026, 20h00 UTC**.
 
 ## 1. Champs du formulaire
 
@@ -19,7 +19,7 @@ Cercle brings the tontine (rotating savings circle), a core savings tool in West
 
 *What we built during the hackathon.*
 - A multi-circle Soroban contract (Rust): create / join / leave / cancel / start / contribute / settle_round (permissionless) / claim / extend_ttl, 10 events, 19 typed errors, storage TTL handled. Guarantees cover defaults automatically; a public default counter makes reliability visible. Funds are conserved at every step (checked by tests).
-- 45 unit and adversarial tests, plus an independent adversarial review (`docs/QA-contrat.md`) that found and led to fixes for a griefing path (1-second rounds), a zero-guarantee exit scam, and an overflow edge case.
+- 52 unit, adversarial and property tests, plus an internal adversarial review (`docs/QA-contrat.md`) that found and led to fixes for a griefing path (1-second rounds), a zero-guarantee exit scam, and an overflow edge case.
 - A mobile-first web app (React + TypeScript + Stellar Wallets Kit) wired to the real testnet contract, with transaction hashes and explorer links, a French and English interface (FR/EN switch), an invitation flow (WhatsApp `wa.me` link, copyable link and in-browser QR code), a guided tour, a minimal installable PWA, and a throwaway local test account so anyone can try it without a wallet extension. Native XLM is the default token (no trustline needed; the friendbot funds it); the DUSD demo token is optional. The invitation flow, the guided demo, installation and offline opening were tried on a physical phone on 22 December 2026 and reported working by the maintainer (self-reported).
 - A scripted end-to-end demo (`npm run demo`) that runs a real 3-member circle on testnet, including a deliberate default covered by its guarantee, and prints every transaction.
 - TypeScript bindings, a demo token (DUSD), CI on every pull request, and a full cycle run with the real testnet USDC from Circle (circle #22, 24 transactions, a default covered by its guarantee, funds conserved; `docs/USDC-CYCLE.md`).
@@ -57,7 +57,7 @@ Lien de transaction : `https://stellar.expert/explorer/testnet/tx/<hash>`.
 | Produit qui marche | 30 | Contrat déployé, `npm run demo` (25 transactions réelles, rejoué à froid en 4 min par la QA), interface sur le vrai contrat avec un cycle complet rejoué (18 transactions), CI verte, instructions de lancement dans le README |
 | Innovation pour Stellar | 25 | Tontine à caution avec couverture automatique des défauts et compteur public, tour permissionless, retrait par le bénéficiaire |
 | Adéquation marché | 25 | Usage ancré (tontines en Afrique de l'Ouest), invitation par lien WhatsApp / lien copiable / QR code (livrée, essayée sur un téléphone physique le 22 décembre), interface mobile FR/EN, XLM utilisable sans ligne de confiance, limites chiffrées et assumées |
-| Qualité du code | 20 | 45 tests dont revue adversariale, bindings générés, règles Git, CI, historique propre, README honnête |
+| Qualité du code | 20 | 52 tests (unitaires, adverses, propriétés), revue adversariale interne, bindings générés, règles Git, CI, historique propre, README honnête |
 
 ## 4. Captures d'écran et vidéo
 
@@ -72,7 +72,7 @@ Lien de transaction : `https://stellar.expert/explorer/testnet/tx/<hash>`.
 | `desktop-accueil.jpg` | accueil bureau |
 | `desktop-invitation-en.jpg` | invitation en anglais (bureau) |
 
-**À ajouter avant l'envoi (non faites)** : une capture de l'écran de détail d'un cercle en cours (tour, bénéficiaire, qui a payé, compteur de défauts), une capture d'un hash sur l'explorateur Stellar Expert, et une capture du terminal à la fin de `npm run demo`. Les captures actuelles ne montrent pas le détail d'un cercle ni un défaut couvert.
+**Facultatif, non fait** : une capture de l'écran de détail d'un cercle en cours (tour, bénéficiaire, qui a payé, compteur de défauts), une capture d'un hash sur l'explorateur Stellar Expert, et une capture du terminal à la fin de `npm run demo`. Les captures actuelles ne montrent pas le détail d'un cercle ni un défaut couvert.
 
 **Vidéo** : https://youtu.be/T1-W4DOVgdE (64 s, en anglais, sous-titres incrustés, voix de synthèse). Écrans réels de l'application et cycle n°22 rejoué, joué par nos comptes de test. Le script ci-dessous est la version initiale, gardée pour mémoire.
 
@@ -86,17 +86,19 @@ Lien de transaction : `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
 Conseils : enregistrer en 1080p vertical pour la partie mobile, sous-titres français et anglais, pas de musique sous droits. Ne montrer aucune clé : le compte de test local affiche une adresse G… publique seulement.
 
-## 6. Checklist de soumission (28 décembre)
+## 6. Checklist de soumission (faite le 27 décembre)
 
-- [ ] `main` à jour, CI verte, aucun secret dans l'historique (`git log -p | grep -E "S[A-Z2-7]{55}"`).
-- [ ] README et LICENSE présents, la section « Run it » fonctionne sur un clone propre.
-- [ ] Dépôt **public** (action d'Eljah).
-- [ ] Contrat toujours en vie : `stellar contract extend` sur le wasm et l'instance (TTL) ; commandes exactes dans `PROGRESS.md`, section « Restant à faire », puis vérifier qu'un `get_circle` répond. À refaire le 28 au matin (le testnet peut être réinitialisé).
+- [x] `main` à jour, CI verte, aucun secret dans l'historique (`git log -p | grep -E "S[A-Z2-7]{55}"`).
+- [x] README et LICENSE présents.
+- [x] Clone propre du dépôt public, le 27 décembre : `npm ci` à la racine, puis `npm ci` et `npm run build` dans `web/`, sans erreur.
+- [ ] `npm run demo` sur ce clone : non relancé ce jour-là (dernière exécution à froid : QA du 21 décembre).
+- [x] Dépôt **public**.
+- [x] Contrat toujours en vie : contrôlé le 27 décembre avec `npm run ttl -- 22`, environ 174 jours restants pour l'instance, le Wasm et le cercle n°22.
 - [ ] DUSD : facultatif (`npm run mint-dusd`) ; l'interface fonctionne sans, avec le XLM natif.
 - [x] Cycle avec le vrai USDC testnet exécuté le 22 décembre (cercle n°22, 24 transactions, voir `docs/USDC-CYCLE.md`).
 - [x] Test sur un téléphone physique (QR, lien WhatsApp, démo guidée, installation, hors ligne) : fait le 22 décembre par Eljah, déclaré sans problème.
 - [ ] Test avec un vrai portefeuille de navigateur (Freighter) dans l'interface : non fait, le laisser écrit comme tel.
 - [ ] Rejoindre le groupe Telegram du hackathon, poser les questions de dernière minute.
-- [ ] Formulaire DoraHacks rempli avec les champs ci-dessus, un seul « payee » désigné.
-- [ ] Vérifier l'éligibilité des membres (âge, vérification d'identité demandée aux gagnants).
-- [ ] Soumettre avant 18h00 UTC le 28, garder le 29 comme marge.
+- [x] Formulaire DoraHacks envoyé, équipe de deux membres : https://dorahacks.io/build/56988.
+- [x] Éligibilité des deux membres confirmée par Eljah en acceptant le règlement.
+- [x] Soumis avant l'échéance (27 décembre).
