@@ -4,6 +4,8 @@
 
 > **Résumé (FR)** — Cercle est une tontine sans trésorier : un contrat Soroban garde les fonds, applique les règles, prélève une caution pour couvrir les défauts de paiement et affiche un compteur de défauts public. Un contrat est déployé sur le testnet Stellar, une interface web mobile permet de créer un cercle, cotiser et retirer la cagnotte, et un script (`npm run demo`) déroule un cycle complet avec des transactions réelles. **C'est un prototype de hackathon sur testnet, non audité : n'y mettez pas de vrais fonds.**
 
+**[Watch the demo video (64 s)](https://youtu.be/T1-W4DOVgdE)** · **[Try the live app](https://eljah-ops.github.io/stellar-tontine/)**
+
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). Everything runs on **Stellar testnet**.
 
 ## Architecture
@@ -78,6 +80,8 @@ npm run bindings                # regenerate the TypeScript bindings
 ```
 
 ## Live demo
+
+**Video**: [youtu.be/T1-W4DOVgdE](https://youtu.be/T1-W4DOVgdE), 64 seconds, in English with captions. It shows real screens of the app and a real testnet cycle (circle #22) played by our own test accounts. The voice-over is synthetic.
 
 **https://eljah-ops.github.io/stellar-tontine/** — the web app, connected to the real testnet contract. It is deployed by the workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) (run manually from the Actions tab: Pages → Run workflow). Routing is hash-based, so there is no 404 on reload. The [on-chain proofs page](https://eljah-ops.github.io/stellar-tontine/#/preuves) re-reads the key transactions live from the RPC. To run it locally, see "Run it".
 

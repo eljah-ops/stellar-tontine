@@ -46,7 +46,7 @@ Cercle brings the tontine (rotating savings circle), a core savings tool in West
 | Cycle complet depuis l'interface réelle (QA finale, 3 comptes locaux, XLM, 1 défaut couvert) | 18 transactions, voir `docs/QA-final.md` §6, par exemple création `49c3e074fb57145b4fa8bf7865dcf355166576fc0913597c423cb571a320ba5b`, clôture avec défaut `ab3f7f7f0ecce53d1c154a4d3d599339964bc27f5d844899f65d3ed0062ccafd`, retrait `59c3eed1cdff4899b605be5bbd9b7c30d93b57b59c127bfda05545622cbbb0bd` |
 | Démo scriptée complète | `npm run demo` : 25 transactions réelles à chaque exécution (hashes affichés en fin de commande) |
 | Démo en ligne | https://eljah-ops.github.io/stellar-tontine/ (page des preuves : https://eljah-ops.github.io/stellar-tontine/#/preuves) |
-| Vidéo | optionnelle, script ci-dessous |
+| Vidéo | https://youtu.be/T1-W4DOVgdE |
 
 Lien de transaction : `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
@@ -74,7 +74,7 @@ Lien de transaction : `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
 **À ajouter avant l'envoi (non faites)** : une capture de l'écran de détail d'un cercle en cours (tour, bénéficiaire, qui a payé, compteur de défauts), une capture d'un hash sur l'explorateur Stellar Expert, et une capture du terminal à la fin de `npm run demo`. Les captures actuelles ne montrent pas le détail d'un cercle ni un défaut couvert.
 
-**Vidéo** : optionnelle, **non tournée**. Utiliser le script ci-dessous ; durée 90 s maximum.
+**Vidéo** : https://youtu.be/T1-W4DOVgdE (64 s, en anglais, sous-titres incrustés, voix de synthèse). Écrans réels de l'application et cycle n°22 rejoué, joué par nos comptes de test. Le script ci-dessous est la version initiale, gardée pour mémoire.
 
 ## 5. Script vidéo (90 secondes, optionnel mais recommandé)
 
